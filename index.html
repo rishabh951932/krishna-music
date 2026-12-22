@@ -258,6 +258,7 @@ let mine=JSON.parse(localStorage.getItem('km_mine')||'[]');
 let recent=JSON.parse(localStorage.getItem('km_recent')||'[]');
 const fmt=s=>isNaN(s)?'0:00':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dispArtist=s=>{const a=(s||'').split(/,|&/).map(x=>x.trim()).filter(Boolean);return a.slice(-2).join(', ')||s||''};
 const norm=s=>(s||'').toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const normTitle=s=>norm((s||'').replace(/["“”'‘’]/g,'')
  .replace(/\s*[-–—|:]\s*(from|feat\.?|ft\.?|featuring)\b.*$/i,'')
@@ -271,18 +272,23 @@ function dedupe(list){const seen=new Set(),out=[];
   const keys=['id:'+t.id,'ta:'+title+'|'+artists];
   if(keys.some(k=>seen.has(k)))continue;keys.forEach(k=>seen.add(k));out.push(t)}
  return out}
-const JUNK=/\b(sped\s*up|slowed|reverb|nightcore|trending version|8d audio|bass boosted|lo-?fi version|remix version)\b/i;
+const JUNK=/\b(evil eye|sped(?:\s*up)?|slowed|reverb|nightcore|trending version|8d(?: audio)?|bass(?: boosted)?|lo-?fi version|remix version|cover|karaoke|instrumental|ringtone|mashup|dj remix)\b/i;
 const cleanEnglish=list=>(list||[]).filter(t=>!JUNK.test(t.title||''));
 liked=dedupe(liked);mine=dedupe(mine);recent=dedupe(recent);
 const hour=new Date().getHours();
 $('greet').textContent=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
 function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,1800)}
 async function search(q){const r=await fetch(API+'/api/search?q='+encodeURIComponent(q));const d=await r.json();return dedupe(d.tracks||[])}
+async function searchMulti(q){const vars=[q,q+' songs',q+' hits'];
+ const lists=await Promise.all(vars.map(v=>search(v).catch(()=>[])));
+ let out=dedupe(lists.flat());
+ if(out.length<15){try{out=dedupe([...out,...await search('best of '+q)])}catch(e){}}
+ return out}
 const isLiked=id=>liked.some(t=>t.id===id),inMine=id=>mine.some(t=>t.id===id);
 function counts(){$('likedCount').textContent=liked.length;$('mineCount').textContent=mine.length}
-function cards(list,off){return '<div class="grid">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div>`).join('')+'</div>'}
-function hcards(list,off){return '<div class="hrow">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div>`).join('')+'</div>'}
-function rows(list,off){return list.map((t,i)=>`<div class="row" data-id="${t.id}" onclick="playFrom(${off},${i})"><img src="${t.artworkURL}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><button class="icobtn ${isLiked(t.id)?'liked':''}" title="Like" onclick="like(event,${off},${i})">${ic(isLiked(t.id)?'heartFill':'heart')}</button><button class="icobtn" title="Add to My Playlist" onclick="addMine(event,${off},${i})">${ic(inMine(t.id)?'check':'plus')}</button><span class="d">${fmt(t.duration)}</span></div>`).join('')}
+function cards(list,off){return '<div class="grid">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>`).join('')+'</div>'}
+function hcards(list,off){return '<div class="hrow">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>`).join('')+'</div>'}
+function rows(list,off){return list.map((t,i)=>`<div class="row" data-id="${t.id}" onclick="playFrom(${off},${i})"><img src="${t.artworkURL}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div><button class="icobtn ${isLiked(t.id)?'liked':''}" title="Like" onclick="like(event,${off},${i})">${ic(isLiked(t.id)?'heartFill':'heart')}</button><button class="icobtn" title="Add to My Playlist" onclick="addMine(event,${off},${i})">${ic(inMine(t.id)?'check':'plus')}</button><span class="d">${fmt(t.duration)}</span></div>`).join('')}
 const MIXES=[['Daily Mix 01','Trending + Bollywood','linear-gradient(135deg,#6e2b1a,#2a1a14)','trending bollywood hits'],['Daily Mix 02','Romantic vibes','linear-gradient(135deg,#5b2748,#241a33)','romantic hindi songs'],['Daily Mix 03','Punjabi energy','linear-gradient(135deg,#1d4a4a,#17301f)','punjabi hits'],['Chill Mix','Lo-fi and slow','linear-gradient(135deg,#2b3442,#17202b)','lofi hindi'],['Workout Mix','Full power','linear-gradient(135deg,#274d2a,#16241a)','workout hindi songs'],['Bhakti Mix','Morning peace','linear-gradient(135deg,#5c421c,#2b1d12)','bhajan']];
 function mixes(){return '<div class="hrow">'+MIXES.map(m=>`<div class="mix" style="background:${m[2]}" onclick="catByQuery('${m[3]}','${m[0]}')"><div class="mp">${ic('play')}</div><b>${m[0]}</b><small>${m[1]}</small></div>`).join('')+'</div>'}
 const CATS=[['All',null],['Trending','trending hindi hits'],['Romantic','romantic hindi songs'],['Punjabi','punjabi hits'],['English','english pop hits'],['Bhakti','bhajan'],['Workout','workout hindi songs'],['Lo-fi','lofi hindi'],['Arijit','arijit singh'],['Bollywood','bollywood hits']];
@@ -311,7 +317,10 @@ async function home(keepChip){setNav('mHome');showHomeHead(true);
  for(const[name,q]of defs){try{let list=await search(q);
   if(name==='English hits')list=cleanEnglish(list);
   loaded.push([name,list.slice(0,12)])}catch(e){}}
- const jump=dedupe([...recent,...loaded.flatMap(x=>x[1])]).slice(0,12);
+ const popIds=new Set((loaded[0]?loaded[0][1]:[]).map(t=>t.id));
+ let jump=dedupe([...recent,...(loaded[1]?loaded[1][1]:[])]).filter(t=>recent.some(r=>r.id===t.id)||!popIds.has(t.id));
+ if(jump.length<6)jump=dedupe([...jump,...(loaded[2]?loaded[2][1]:[])]).filter(t=>recent.some(r=>r.id===t.id)||!popIds.has(t.id));
+ jump=jump.slice(0,12);
  sections=[jump,...loaded.map(x=>x[1])];
  let html='<h2>Daily Mix<small>Made for Krishna</small></h2>'+mixes();
  if(jump.length)html+='<h2>Jump back in</h2>'+hcards(jump,0);
@@ -344,8 +353,8 @@ function syncHeart(){const t=queue[idx];const h=$('nheart');
  h.innerHTML=ic(t&&isLiked(t.id)?'heartFill':'heart');h.classList.toggle('liked',!!t&&isLiked(t.id))}
 function playFrom(off,i){queue=sections[off];play(i)}
 async function play(i){idx=i;const t=queue[i];if(!t)return;
- $('ntitle').textContent=t.title;$('nartist').textContent=t.artist;$('nimg').style.display='block';$('nimg').src=t.artworkURL;
- $('ftitle').textContent=t.title;$('fartist').textContent=t.artist;$('fimg').src=t.artworkURL;
+ $('ntitle').textContent=t.title;$('nartist').textContent=dispArtist(t.artist);$('nimg').style.display='block';$('nimg').src=t.artworkURL;
+ $('ftitle').textContent=t.title;$('fartist').textContent=dispArtist(t.artist);$('fimg').src=t.artworkURL;
  document.title='▶ '+t.title+' · Krishna Music';syncHeart();markRows();renderQueue();
  recent=dedupe([t,...recent]).slice(0,12);localStorage.setItem('km_recent',JSON.stringify(recent));
  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,artwork:[{src:t.artworkURL,sizes:'500x500',type:'image/jpeg'}]});
@@ -355,7 +364,7 @@ async function play(i){idx=i;const t=queue[i];if(!t)return;
 function setPP(playing){$('pp').innerHTML=ic(playing?'pause':'play');$('fpp').innerHTML=ic(playing?'pause':'play');
  $('eq').classList.toggle('on',playing)}
 function markRows(){document.querySelectorAll('.row').forEach(r=>r.classList.toggle('playing',!!queue[idx]&&r.dataset.id===queue[idx].id))}
-function renderQueue(){$('qlist').innerHTML=queue.length?queue.map((t,i)=>`<div class="row ${i===idx?'playing':''}" onclick="play(${i})"><img src="${t.artworkURL}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="d">${fmt(t.duration)}</span></div>`).join(''):'<div id="msg">Queue is empty</div>'}
+function renderQueue(){$('qlist').innerHTML=queue.length?queue.map((t,i)=>`<div class="row ${i===idx?'playing':''}" onclick="play(${i})"><img src="${t.artworkURL}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div><span class="d">${fmt(t.duration)}</span></div>`).join(''):'<div id="msg">Queue is empty</div>'}
 function toggleQueue(){$('queue').classList.toggle('open');renderQueue()}
 function toggle(){if(!audio.src){if(queue.length)play(0);else toast('Pick a song first');return}
  if(audio.paused){audio.play();setPP(true)}else{audio.pause();setPP(false)}}
@@ -379,7 +388,7 @@ let timer;
 $('search').oninput=e=>{clearTimeout(timer);const q=e.target.value.trim();if(!q){home();return}
  timer=setTimeout(async()=>{setNav('mSearch');showHomeHead(false);
   $('content').innerHTML='<div id="msg">Searching…</div>';
-  const list=await search(q);sections=[list];
+  let list=await searchMulti(q);if(/english/i.test(q))list=cleanEnglish(list);sections=[list];
   $('content').innerHTML=`<h2>Results for “${esc(q)}”</h2>`+(list.length?rows(list,0):'<div id="msg">No results found</div>');markRows()},400)};
 syncHeart();setPP(false);counts();home();
 </script></body></html>
