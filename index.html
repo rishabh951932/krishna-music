@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Krishna Music</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Inter,system-ui,sans-serif}
+body{background:#000;color:#fff;height:100vh;display:flex;flex-direction:column}
+#app{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
+#side{width:260px;background:#121212;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+#side h1{font-size:22px} #side h1 span{color:#1db954}
+.nav{color:#b3b3b3;font-weight:600;cursor:pointer;padding:6px 0}.nav:hover,.nav.on{color:#fff}
+#main{flex:1;background:linear-gradient(#2a2a2a,#121212 40%);border-radius:10px;overflow-y:auto;padding:20px}
+#search{width:100%;max-width:480px;background:#242424;border:1px solid #333;color:#fff;border-radius:24px;padding:12px 18px;font-size:15px;outline:none}
+#search:focus{border-color:#1db954}
+h2{margin:26px 0 14px;font-size:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+.card{background:#181818;border-radius:10px;padding:14px;cursor:pointer;transition:.2s;position:relative}
+.card:hover{background:#282828}
+.card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.card b{display:block;margin-top:10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card small{color:#b3b3b3;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.playbtn{position:absolute;right:22px;bottom:64px;width:44px;height:44px;border-radius:50%;background:#1db954;color:#000;display:flex;align-items:center;justify-content:center;font-size:18px;opacity:0;transition:.2s}
+.card:hover .playbtn{opacity:1}
+.row{display:flex;align-items:center;gap:14px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.row:hover{background:#ffffff14}.row.playing b{color:#1db954}
+.row img{width:46px;height:46px;border-radius:5px;object-fit:cover}
+.row .t{flex:1;min-width:0}.row b,.row small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{color:#b3b3b3}.row .d{color:#b3b3b3;font-size:13px}
+#player{height:86px;background:#000;display:flex;align-items:center;gap:16px;padding:0 16px}
+#now{display:flex;align-items:center;gap:12px;width:280px;min-width:0}
+#now img{width:56px;height:56px;border-radius:6px;object-fit:cover;background:#282828}
+#now b,#now small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#now small{color:#b3b3b3}
+#ctrl{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+#btns{display:flex;align-items:center;gap:20px}
+#btns button{background:none;border:0;color:#b3b3b3;font-size:18px;cursor:pointer}
+#btns button:hover{color:#fff}
+#pp{width:38px;height:38px;border-radius:50%;background:#fff!important;color:#000!important;font-size:16px!important}
+#seekwrap{display:flex;align-items:center;gap:10px;width:100%;max-width:620px;color:#b3b3b3;font-size:12px}
+input[type=range]{flex:1;accent-color:#1db954;height:4px;cursor:pointer}
+#vol{width:110px;flex:none}
+#msg{color:#b3b3b3;padding:14px 0}
+@media(max-width:760px){#side{display:none}#now{width:150px}#vol{display:none}}
+</style></head><body>
+<div id="app">
+ <div id="side"><h1>Krishna <span>Music</span></h1>
+  <div class="nav on" onclick="home()">🏠 Home</div>
+  <div class="nav" onclick="document.getElementById('search').focus()">🔍 Search</div>
+  <div style="color:#727272;font-size:13px;margin-top:auto">320kbps streaming<br>Powered by your Saavn API</div>
+ </div>
+ <div id="main">
+  <input id="search" placeholder="Search songs, artists...">
+  <div id="content"><div id="msg">Loading trending songs…</div></div>
+ </div>
+</div>
+<div id="player">
+ <div id="now"><img id="nimg"><div style="min-width:0"><b id="ntitle">Nothing playing</b><small id="nartist">Pick a song</small></div></div>
+ <div id="ctrl">
+  <div id="btns"><button onclick="prev()">⏮</button><button id="pp" onclick="toggle()">▶</button><button onclick="next()">⏭</button></div>
+  <div id="seekwrap"><span id="cur">0:00</span><input type="range" id="seek" value="0" min="0" max="100" step="0.1"><span id="dur">0:00</span></div>
+ </div>
+ <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9">
+</div>
+<audio id="audio"></audio>
+<script>
+const API='https://saavn-extension.work06731.workers.dev';
+const $=id=>document.getElementById(id), audio=$('audio');
+let queue=[],idx=-1;
+const fmt=s=>isNaN(s)?'0:00':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function search(q){const r=await fetch(API+'/api/search?q='+encodeURIComponent(q));const d=await r.json();return d.tracks||[]}
+function cards(list,offset){return '<div class="grid">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${offset},${i})"><img src="${t.artworkURL}"><div class="playbtn">▶</div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div>`).join('')+'</div>'}
+let sections=[];
+async function home(){
+ $('content').innerHTML='<div id="msg">Loading…</div>';sections=[];
+ const defs=[['🔥 Trending Now','trending hindi hits'],['❤️ Romantic Hits','romantic hindi songs'],['🎤 Arijit Singh','arijit singh'],['🕺 Party & Dance','punjabi party songs']];
+ let html='';
+ for(const [name,q] of defs){const list=(await search(q)).slice(0,12);const off=sections.length;sections.push(list);html+=`<h2>${name}</h2>`+cards(list,off)}
+ $('content').innerHTML=html;
+}
+function playFrom(off,i){queue=sections[off];play(i)}
+async function play(i){
+ idx=i;const t=queue[i];if(!t)return;
+ $('ntitle').textContent=t.title;$('nartist').textContent=t.artist;$('nimg').src=t.artworkURL;
+ document.title='▶ '+t.title+' · Krishna Music';
+ try{const r=await fetch(API+'/api/stream?id='+encodeURIComponent(t.id));const d=await r.json();
+  audio.src=d.url;await audio.play();$('pp').textContent='⏸';
+ }catch(e){$('nartist').textContent='Stream failed, try another song'}
+ markRows();
+}
+function markRows(){document.querySelectorAll('.row').forEach((r,i)=>r.classList.toggle('playing',queue[i]&&idx>=0&&queue[i].id===queue[idx].id))}
+function toggle(){if(!audio.src){if(queue.length)play(0);return}audio.paused?(audio.play(),$('pp').textContent='⏸'):(audio.pause(),$('pp').textContent='▶')}
+function next(){if(idx+1<queue.length)play(idx+1)}
+function prev(){if(audio.currentTime>3){audio.currentTime=0;return}if(idx>0)play(idx-1)}
+audio.ontimeupdate=()=>{$('cur').textContent=fmt(audio.currentTime);if(audio.duration)$('seek').value=audio.currentTime/audio.duration*100};
+audio.onloadedmetadata=()=>$('dur').textContent=fmt(audio.duration);
+audio.onended=next;
+$('seek').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/100*audio.duration};
+$('vol').oninput=e=>audio.volume=e.target.value;audio.volume=0.9;
+let timer;
+$('search').oninput=e=>{clearTimeout(timer);const q=e.target.value.trim();if(!q){home();return}
+ timer=setTimeout(async()=>{$('content').innerHTML='<div id="msg">Searching…</div>';
+  const list=await search(q);queue=list;sections=[list];
+  $('content').innerHTML=`<h2>Results for “${esc(q)}”</h2>`+(list.length?list.map((t,i)=>`<div class="row" onclick="play(${i})"><img src="${t.artworkURL}"><div class="t"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="d">${fmt(t.duration)}</span></div>`).join(''):'<div id="msg">No songs found</div>');
+  markRows();
+ },400)};
+home();
+</script></body></html>
