@@ -65,7 +65,7 @@ h2 small{color:var(--mut);font-size:13px;font-weight:600;margin-left:8px}
 .mix{flex:0 0 214px;height:134px;border-radius:12px;padding:17px;cursor:pointer;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;transition:.2s}
 .mix:hover{transform:translateY(-2px)}
 .mix b{font-size:19px;letter-spacing:-.3px}.mix small{opacity:.9;font-size:12.5px;margin-top:3px}
-.mix .mp{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:#00000055;display:flex;align-items:center;justify-content:center}
+.mix .mp{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:#1db954;color:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px #000a}
 .mix .mp svg{width:17px;height:17px;margin-left:2px}
 .pagehead{display:flex;align-items:flex-end;gap:22px;margin:14px 0 8px}
 .pagehead .bigthumb{width:150px;height:150px;border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 18px 44px #000b;flex:none;color:#fff}
@@ -96,7 +96,9 @@ h2 small{color:var(--mut);font-size:13px;font-weight:600;margin-left:8px}
 /* player */
 #player{min-height:92px;display:flex;align-items:center;gap:16px;padding:12px 18px;background:#000}
 #now{display:flex;align-items:center;gap:13px;width:300px;min-width:0;cursor:pointer}
-#now img{width:57px;height:57px;border-radius:5px;object-fit:cover;background:#282828}
+#nthumb{width:57px;height:57px;border-radius:5px;background:#282828;color:#b3b3b3;display:flex;align-items:center;justify-content:center;flex:none;position:relative;overflow:hidden}
+#nthumb svg{width:26px;height:26px}
+#now img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
 #now b,#now small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 #now small{color:var(--mut);font-size:12.5px;margin-top:2px}
 .eq{display:flex;gap:2.5px;align-items:flex-end;height:16px;flex:none}
@@ -165,7 +167,7 @@ input[type=range]{flex:1;accent-color:var(--green);height:4px;cursor:pointer;min
    <div class="libitem" onclick="showMine()"><div class="thumb" style="background:linear-gradient(135deg,#1db954,#0d5c2a)"><span data-ic="music"></span></div><div><b>My Playlist</b><small>Playlist • <span id="mineCount">0</span> songs</small></div></div>
    <div class="libitem" onclick="catByQuery('trending hindi hits','Trending Now')"><div class="thumb" style="background:linear-gradient(135deg,#e13300,#f59e0b)"><span data-ic="fire"></span></div><div><b>Trending Now</b><small>Daily updated</small></div></div>
    <div class="libitem" onclick="catByQuery('romantic hindi songs','Romantic Hits')"><div class="thumb" style="background:linear-gradient(135deg,#db2777,#7c3aed)"><span data-ic="heartFill"></span></div><div><b>Romantic Hits</b><small>Love songs</small></div></div>
-   <div class="foot">320kbps streaming<br>Powered by your Saavn API</div>
+   <div class="foot">320kbps streaming</div>
   </div>
  </div>
  <div id="main">
@@ -185,7 +187,7 @@ input[type=range]{flex:1;accent-color:var(--green);height:4px;cursor:pointer;min
  </div>
 </div>
 <div id="player">
- <div id="now" onclick="openFull()"><img id="nimg" alt=""><div style="min-width:0"><b id="ntitle">Nothing playing</b><small id="nartist">Pick a song</small></div><div class="eq" id="eq"><i></i><i></i><i></i><i></i></div></div>
+ <div id="now" onclick="openFull()"><div id="nthumb"><span data-ic="music"></span><img id="nimg" alt=""></div><div style="min-width:0"><b id="ntitle">Nothing playing</b><small id="nartist">Pick a song</small></div><div class="eq" id="eq"><i></i><i></i><i></i><i></i></div></div>
  <button class="icobtn" id="nheart" onclick="likeCurrent(event)" title="Like"></button>
  <div id="ctrl">
   <div id="btns">
@@ -257,11 +259,20 @@ let recent=JSON.parse(localStorage.getItem('km_recent')||'[]');
 const fmt=s=>isNaN(s)?'0:00':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>(s||'').toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const normTitle=s=>norm((s||'').replace(/["“”'‘’]/g,'')
+ .replace(/\s*[-–—|:]\s*(from|feat\.?|ft\.?|featuring)\b.*$/i,'')
+ .replace(/\b(from|feat\.?|ft\.?|featuring)\b.*$/i,'')
+ .replace(/\b(official|audio|video|lyrical|full song|hd|4k)\b/gi,''));
+const normArtists=s=>(s||'').split(/,|&|\band\b|\bfeat\.?\b|\bft\.?\b/i)
+ .map(a=>norm(a)).filter(Boolean).sort().join('|');
 function dedupe(list){const seen=new Set(),out=[];
  for(const t of list||[]){if(!t||!t.id)continue;
-  const k1='id:'+t.id,k2='ta:'+norm(t.title)+'|'+norm((t.artist||'').split(',')[0]);
-  if(seen.has(k1)||seen.has(k2))continue;seen.add(k1);seen.add(k2);out.push(t)}
+  const title=normTitle(t.title),artists=normArtists(t.artist);
+  const keys=['id:'+t.id,'ta:'+title+'|'+artists];
+  if(keys.some(k=>seen.has(k)))continue;keys.forEach(k=>seen.add(k));out.push(t)}
  return out}
+const JUNK=/\b(sped\s*up|slowed|reverb|nightcore|trending version|8d audio|bass boosted|lo-?fi version|remix version)\b/i;
+const cleanEnglish=list=>(list||[]).filter(t=>!JUNK.test(t.title||''));
 liked=dedupe(liked);mine=dedupe(mine);recent=dedupe(recent);
 const hour=new Date().getHours();
 $('greet').textContent=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
@@ -272,7 +283,7 @@ function counts(){$('likedCount').textContent=liked.length;$('mineCount').textCo
 function cards(list,off){return '<div class="grid">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div>`).join('')+'</div>'}
 function hcards(list,off){return '<div class="hrow">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div>`).join('')+'</div>'}
 function rows(list,off){return list.map((t,i)=>`<div class="row" data-id="${t.id}" onclick="playFrom(${off},${i})"><img src="${t.artworkURL}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><button class="icobtn ${isLiked(t.id)?'liked':''}" title="Like" onclick="like(event,${off},${i})">${ic(isLiked(t.id)?'heartFill':'heart')}</button><button class="icobtn" title="Add to My Playlist" onclick="addMine(event,${off},${i})">${ic(inMine(t.id)?'check':'plus')}</button><span class="d">${fmt(t.duration)}</span></div>`).join('')}
-const MIXES=[['Daily Mix 01','Trending + Bollywood','linear-gradient(135deg,#e13300,#f59e0b)','trending bollywood hits'],['Daily Mix 02','Romantic vibes','linear-gradient(135deg,#db2777,#7c3aed)','romantic hindi songs'],['Daily Mix 03','Punjabi energy','linear-gradient(135deg,#0ea5e9,#22c55e)','punjabi hits'],['Chill Mix','Lo-fi and slow','linear-gradient(135deg,#334155,#0ea5e9)','lofi hindi'],['Workout Mix','Full power','linear-gradient(135deg,#16a34a,#84cc16)','workout hindi songs'],['Bhakti Mix','Morning peace','linear-gradient(135deg,#f59e0b,#ef4444)','bhajan']];
+const MIXES=[['Daily Mix 01','Trending + Bollywood','linear-gradient(135deg,#6e2b1a,#2a1a14)','trending bollywood hits'],['Daily Mix 02','Romantic vibes','linear-gradient(135deg,#5b2748,#241a33)','romantic hindi songs'],['Daily Mix 03','Punjabi energy','linear-gradient(135deg,#1d4a4a,#17301f)','punjabi hits'],['Chill Mix','Lo-fi and slow','linear-gradient(135deg,#2b3442,#17202b)','lofi hindi'],['Workout Mix','Full power','linear-gradient(135deg,#274d2a,#16241a)','workout hindi songs'],['Bhakti Mix','Morning peace','linear-gradient(135deg,#5c421c,#2b1d12)','bhajan']];
 function mixes(){return '<div class="hrow">'+MIXES.map(m=>`<div class="mix" style="background:${m[2]}" onclick="catByQuery('${m[3]}','${m[0]}')"><div class="mp">${ic('play')}</div><b>${m[0]}</b><small>${m[1]}</small></div>`).join('')+'</div>'}
 const CATS=[['All',null],['Trending','trending hindi hits'],['Romantic','romantic hindi songs'],['Punjabi','punjabi hits'],['English','english pop hits'],['Bhakti','bhajan'],['Workout','workout hindi songs'],['Lo-fi','lofi hindi'],['Arijit','arijit singh'],['Bollywood','bollywood hits']];
 $('chips').innerHTML=CATS.map((c,i)=>`<button class="chip ${i==0?'on':''}" onclick="cat(${i},this)">${c[0]}</button>`).join('');
@@ -284,7 +295,7 @@ async function cat(i,el){document.querySelectorAll('.chip').forEach(c=>c.classLi
  if(!CATS[i][1])return home(true);catByQuery(CATS[i][1],CATS[i][0])}
 async function catByQuery(q,name){setNav('mHome');showHomeHead(false);$('main').scrollTop=0;
  $('content').innerHTML='<div id="msg">Loading…</div>';
- const list=await search(q);sections=[list];
+ let list=await search(q);if(/english/i.test(q))list=cleanEnglish(list);sections=[list];
  $('content').innerHTML=`<h2>${esc(name)}</h2>`+cards(list.slice(0,12),0)+'<h2>All songs</h2>'+rows(list,0);markRows()}
 async function bangers(){setNav('mBangers');showHomeHead(false);$('main').scrollTop=0;
  $('content').innerHTML='<div id="msg">Loading bangers…</div>';
@@ -295,13 +306,18 @@ function playAllBtn(off){return `<button class="bigplay" title="Play" onclick="p
 async function home(keepChip){setNav('mHome');showHomeHead(true);
  if(!keepChip)document.querySelectorAll('.chip').forEach((c,i)=>c.classList.toggle('on',i==0));
  $('content').innerHTML='<div id="msg">Loading your music…</div>';sections=[];
- let html='<h2>Daily Mix<small>Made for Krishna</small></h2>'+mixes();
- if(recent.length){const off=sections.length;sections.push(recent);html+='<h2>Jump back in</h2>'+hcards(recent.slice(0,12),off)}
  const defs=[['Popular right now','trending hindi hits'],['Romantic hits','romantic hindi songs'],['Arijit Singh special','arijit singh'],['Party mode','punjabi party songs'],['English hits','english pop hits']];
- for(const[name,q]of defs){try{const list=(await search(q)).slice(0,12);const off=sections.length;sections.push(list);
-  html+=`<h2>${name}</h2>`+hcards(list,off)}catch(e){}}
+ const loaded=[];
+ for(const[name,q]of defs){try{let list=await search(q);
+  if(name==='English hits')list=cleanEnglish(list);
+  loaded.push([name,list.slice(0,12)])}catch(e){}}
+ const jump=dedupe([...recent,...loaded.flatMap(x=>x[1])]).slice(0,12);
+ sections=[jump,...loaded.map(x=>x[1])];
+ let html='<h2>Daily Mix<small>Made for Krishna</small></h2>'+mixes();
+ if(jump.length)html+='<h2>Jump back in</h2>'+hcards(jump,0);
+ loaded.forEach(([name,list],i)=>{html+=`<h2>${name}</h2>`+hcards(list,i+1)});
  $('content').innerHTML=html;markRows();renderQuick()}
-function renderQuick(){const src=recent.length>=4?recent:(sections.find(s=>s.length)||[]);
+function renderQuick(){const src=[...recent,...sections.flat()];
  $('quick').innerHTML=dedupe(src).slice(0,6).map(t=>`<div class="qcard" onclick="quickPlay('${t.id}')"><img src="${t.artworkURL}" alt=""><b>${esc(t.title)}</b><div class="qplay">${ic('play')}</div></div>`).join('')}
 function quickPlay(id){for(const s of sections){const i=s.findIndex(t=>t.id===id);if(i>-1){queue=s;play(i);return}}}
 function showLiked(){setNav('mLiked');showHomeHead(false);sections=[liked];$('main').scrollTop=0;
@@ -328,7 +344,7 @@ function syncHeart(){const t=queue[idx];const h=$('nheart');
  h.innerHTML=ic(t&&isLiked(t.id)?'heartFill':'heart');h.classList.toggle('liked',!!t&&isLiked(t.id))}
 function playFrom(off,i){queue=sections[off];play(i)}
 async function play(i){idx=i;const t=queue[i];if(!t)return;
- $('ntitle').textContent=t.title;$('nartist').textContent=t.artist;$('nimg').src=t.artworkURL;
+ $('ntitle').textContent=t.title;$('nartist').textContent=t.artist;$('nimg').style.display='block';$('nimg').src=t.artworkURL;
  $('ftitle').textContent=t.title;$('fartist').textContent=t.artist;$('fimg').src=t.artworkURL;
  document.title='▶ '+t.title+' · Krishna Music';syncHeart();markRows();renderQueue();
  recent=dedupe([t,...recent]).slice(0,12);localStorage.setItem('km_recent',JSON.stringify(recent));
