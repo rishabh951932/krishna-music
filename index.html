@@ -273,7 +273,8 @@ function dedupe(list){const seen=new Set(),out=[];
   if(keys.some(k=>seen.has(k)))continue;keys.forEach(k=>seen.add(k));out.push(t)}
  return out}
 const JUNK=/\b(evil eye|sped(?:\s*up)?|slowed|reverb|nightcore|trending version|8d(?: audio)?|8-?bit|bass(?: boosted)?|lo-?fi(?: version)?|remix version|cover|karaoke|instrumental|ringtone|mashup|dj remix|pop|hindi|punjabi|tamil|telugu|nursery|rhyme|piano version|originally perf\w+|weasel|popcorn|christmas|jingle)\b/i;
-const cleanEnglish=list=>(list||[]).filter(t=>!JUNK.test(t.title||'')&&!/hindi|punjabi/i.test(t.artist||''));
+const ENG_FILLER=new Set(['once upon a time','aathma','bairi piya','yaar beli']);
+const cleanEnglish=list=>(list||[]).filter(t=>!JUNK.test(t.title||'')&&!/hindi|punjabi/i.test(t.artist||'')&&!ENG_FILLER.has(normTitle(t.title)));
 liked=dedupe(liked);mine=dedupe(mine);recent=dedupe(recent);
 const hour=new Date().getHours();
 $('greet').textContent=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
@@ -284,12 +285,12 @@ async function searchMulti(q){const vars=[q,q+' songs',q+' hits'];
  let out=dedupe(lists.flat());
  if(out.length<15){try{out=dedupe([...out,...await search('best of '+q)])}catch(e){}}
  return out}
-async function englishList(){const qs=['Shape of You','Levitating','Blinding Lights','Believer','english hits','hollywood songs'];const lists=await Promise.all(qs.map(q=>search(q).catch(()=>[])));return cleanEnglish(dedupe(lists.flat()))}
+async function englishList(){const qs=['Shape of You','Levitating','Blinding Lights','Believer','english hits','hollywood songs'];const lists=await Promise.all(qs.map(q=>search(q).catch(()=>[])));return cleanEnglish(dedupe(lists.flat())).slice(0,12)}
 const isLiked=id=>liked.some(t=>t.id===id),inMine=id=>mine.some(t=>t.id===id);
 function counts(){$('likedCount').textContent=liked.length;$('mineCount').textContent=mine.length}
-function cards(list,off){return '<div class="grid">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>`).join('')+'</div>'}
-function hcards(list,off){return '<div class="hrow">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>`).join('')+'</div>'}
-function rows(list,off){return list.map((t,i)=>`<div class="row" data-id="${t.id}" onclick="playFrom(${off},${i})"><img src="${t.artworkURL}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div><button class="icobtn ${isLiked(t.id)?'liked':''}" title="Like" onclick="like(event,${off},${i})">${ic(isLiked(t.id)?'heartFill':'heart')}</button><button class="icobtn" title="Add to My Playlist" onclick="addMine(event,${off},${i})">${ic(inMine(t.id)?'check':'plus')}</button><span class="d">${fmt(t.duration)}</span></div>`).join('')}
+function cards(list,off){list=dedupe(list);if(sections[off]&&list.length>=sections[off].length)sections[off]=list;return '<div class="grid">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>`).join('')+'</div>'}
+function hcards(list,off){list=dedupe(list);sections[off]=list;return '<div class="hrow">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>`).join('')+'</div>'}
+function rows(list,off){list=dedupe(list);sections[off]=list;return list.map((t,i)=>`<div class="row" data-id="${t.id}" onclick="playFrom(${off},${i})"><img src="${t.artworkURL}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div><button class="icobtn ${isLiked(t.id)?'liked':''}" title="Like" onclick="like(event,${off},${i})">${ic(isLiked(t.id)?'heartFill':'heart')}</button><button class="icobtn" title="Add to My Playlist" onclick="addMine(event,${off},${i})">${ic(inMine(t.id)?'check':'plus')}</button><span class="d">${fmt(t.duration)}</span></div>`).join('')}
 const MIXES=[['Daily Mix 01','Trending + Bollywood','linear-gradient(135deg,#6e2b1a,#2a1a14)','trending bollywood hits'],['Daily Mix 02','Romantic vibes','linear-gradient(135deg,#5b2748,#241a33)','romantic hindi songs'],['Daily Mix 03','Punjabi energy','linear-gradient(135deg,#1d4a4a,#17301f)','punjabi hits'],['Chill Mix','Lo-fi and slow','linear-gradient(135deg,#2b3442,#17202b)','lofi hindi'],['Workout Mix','Full power','linear-gradient(135deg,#274d2a,#16241a)','workout hindi songs'],['Bhakti Mix','Morning peace','linear-gradient(135deg,#5c421c,#2b1d12)','bhajan']];
 function mixes(){return '<div class="hrow">'+MIXES.map(m=>`<div class="mix" style="background:${m[2]}" onclick="catByQuery('${m[3]}','${m[0]}')"><div class="mp">${ic('play')}</div><b>${m[0]}</b><small>${m[1]}</small></div>`).join('')+'</div>'}
 const CATS=[['All',null],['Trending','trending hindi hits'],['Romantic','romantic hindi songs'],['Punjabi','punjabi hits'],['English','english hits'],['Bhakti','bhajan'],['Workout','workout hindi songs'],['Lo-fi','lofi hindi'],['Arijit','arijit singh'],['Bollywood','bollywood hits']];
@@ -316,7 +317,7 @@ async function home(keepChip){setNav('mHome');showHomeHead(true);
  const defs=[['Popular right now','trending hindi hits'],['Romantic hits','romantic hindi songs'],['Arijit Singh special','arijit singh'],['Party mode','punjabi party songs'],['English hits','english hits']];
  const loaded=[];
  for(const[name,q]of defs){try{let list=name==='English hits'?await englishList():await search(q);
-  loaded.push([name,list.slice(0,12)])}catch(e){}}
+  loaded.push([name,dedupe(list).slice(0,12)])}catch(e){}}
  const excl=new Set([...(loaded[0]?loaded[0][1]:[]),...(loaded[1]?loaded[1][1]:[])].map(t=>t.id));
  const srcs=[recent,loaded[1]?loaded[1][1]:[],loaded[2]?loaded[2][1]:[],loaded[3]?loaded[3][1]:[]];
  const mixed=[];for(let i=0;i<12;i++)for(const src of srcs)if(src[i])mixed.push(src[i]);
