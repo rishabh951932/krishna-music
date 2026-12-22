@@ -36,7 +36,7 @@ svg.ic{width:22px;height:22px;fill:currentColor;flex:none}
 .avatar{margin-left:auto;width:36px;height:36px;border-radius:50%;background:var(--green);color:#000;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;border:0}
 #body{position:relative;padding:8px 24px 36px}
 #greet{font-size:32px;font-weight:800;letter-spacing:-.6px;margin:10px 0 20px}
-.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .qcard{display:flex;align-items:center;gap:14px;background:#ffffff14;border-radius:6px;overflow:hidden;cursor:pointer;transition:.15s}
 .qcard:hover{background:#ffffff26}
 .qcard img{width:56px;height:56px;object-fit:cover;flex:none}
@@ -52,15 +52,15 @@ h2 small{color:var(--mut);font-size:13px;font-weight:600;margin-left:8px}
 .hrow{display:flex;gap:16px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 .hrow::-webkit-scrollbar{display:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:18px}
-.card{background:var(--card);border-radius:10px;padding:15px;cursor:pointer;transition:.2s}
+.card{background:var(--card);border-radius:10px;padding:15px;cursor:pointer;transition:.2s;min-width:0;overflow:hidden}
 .card:hover{background:var(--card2)}
 .art{position:relative}
 .art img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;box-shadow:0 10px 26px #000a;display:block}
-.hrow .card{flex:0 0 188px}
+.hrow .card{flex:0 0 188px;width:188px;max-width:188px}
 .pbtn{position:absolute;right:9px;bottom:9px;width:47px;height:47px;border-radius:50%;background:var(--green);color:#000;display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(7px);transition:.2s;box-shadow:0 10px 22px #000b}
 .pbtn svg{width:20px;height:20px;margin-left:2px}
 .card:hover .pbtn{opacity:1;transform:none}
-.card b{display:block;margin-top:13px;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card b{display:block;margin-top:13px;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .card small{color:var(--mut);display:block;margin-top:4px;font-size:12.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mix{flex:0 0 214px;height:134px;border-radius:12px;padding:17px;cursor:pointer;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;transition:.2s}
 .mix:hover{transform:translateY(-2px)}
@@ -269,11 +269,11 @@ const normArtists=s=>(s||'').split(/,|&|\band\b|\bfeat\.?\b|\bft\.?\b/i)
 function dedupe(list){const seen=new Set(),out=[];
  for(const t of list||[]){if(!t||!t.id)continue;
   const title=normTitle(t.title),artists=normArtists(t.artist);
-  const keys=['id:'+t.id,'ta:'+title+'|'+artists];
+  const keys=['id:'+t.id,'ta:'+title+'|'+artists];if(title)keys.push('t:'+title);
   if(keys.some(k=>seen.has(k)))continue;keys.forEach(k=>seen.add(k));out.push(t)}
  return out}
-const JUNK=/\b(evil eye|sped(?:\s*up)?|slowed|reverb|nightcore|trending version|8d(?: audio)?|bass(?: boosted)?|lo-?fi version|remix version|cover|karaoke|instrumental|ringtone|mashup|dj remix)\b/i;
-const cleanEnglish=list=>(list||[]).filter(t=>!JUNK.test(t.title||''));
+const JUNK=/\b(evil eye|sped(?:\s*up)?|slowed|reverb|nightcore|trending version|8d(?: audio)?|8-?bit|bass(?: boosted)?|lo-?fi(?: version)?|remix version|cover|karaoke|instrumental|ringtone|mashup|dj remix|pop|hindi|punjabi|tamil|telugu|nursery|rhyme|piano version|originally perf\w+|weasel|popcorn|christmas|jingle)\b/i;
+const cleanEnglish=list=>(list||[]).filter(t=>!JUNK.test(t.title||'')&&!/hindi|punjabi/i.test(t.artist||''));
 liked=dedupe(liked);mine=dedupe(mine);recent=dedupe(recent);
 const hour=new Date().getHours();
 $('greet').textContent=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
@@ -284,6 +284,7 @@ async function searchMulti(q){const vars=[q,q+' songs',q+' hits'];
  let out=dedupe(lists.flat());
  if(out.length<15){try{out=dedupe([...out,...await search('best of '+q)])}catch(e){}}
  return out}
+async function englishList(){const qs=['Shape of You','Levitating','Blinding Lights','Believer','english hits','hollywood songs'];const lists=await Promise.all(qs.map(q=>search(q).catch(()=>[])));return cleanEnglish(dedupe(lists.flat()))}
 const isLiked=id=>liked.some(t=>t.id===id),inMine=id=>mine.some(t=>t.id===id);
 function counts(){$('likedCount').textContent=liked.length;$('mineCount').textContent=mine.length}
 function cards(list,off){return '<div class="grid">'+list.map((t,i)=>`<div class="card" onclick="playFrom(${off},${i})"><div class="art"><img loading="lazy" src="${t.artworkURL}" alt=""><div class="pbtn">${ic('play')}</div></div><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>`).join('')+'</div>'}
@@ -291,7 +292,7 @@ function hcards(list,off){return '<div class="hrow">'+list.map((t,i)=>`<div clas
 function rows(list,off){return list.map((t,i)=>`<div class="row" data-id="${t.id}" onclick="playFrom(${off},${i})"><img src="${t.artworkURL}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div><button class="icobtn ${isLiked(t.id)?'liked':''}" title="Like" onclick="like(event,${off},${i})">${ic(isLiked(t.id)?'heartFill':'heart')}</button><button class="icobtn" title="Add to My Playlist" onclick="addMine(event,${off},${i})">${ic(inMine(t.id)?'check':'plus')}</button><span class="d">${fmt(t.duration)}</span></div>`).join('')}
 const MIXES=[['Daily Mix 01','Trending + Bollywood','linear-gradient(135deg,#6e2b1a,#2a1a14)','trending bollywood hits'],['Daily Mix 02','Romantic vibes','linear-gradient(135deg,#5b2748,#241a33)','romantic hindi songs'],['Daily Mix 03','Punjabi energy','linear-gradient(135deg,#1d4a4a,#17301f)','punjabi hits'],['Chill Mix','Lo-fi and slow','linear-gradient(135deg,#2b3442,#17202b)','lofi hindi'],['Workout Mix','Full power','linear-gradient(135deg,#274d2a,#16241a)','workout hindi songs'],['Bhakti Mix','Morning peace','linear-gradient(135deg,#5c421c,#2b1d12)','bhajan']];
 function mixes(){return '<div class="hrow">'+MIXES.map(m=>`<div class="mix" style="background:${m[2]}" onclick="catByQuery('${m[3]}','${m[0]}')"><div class="mp">${ic('play')}</div><b>${m[0]}</b><small>${m[1]}</small></div>`).join('')+'</div>'}
-const CATS=[['All',null],['Trending','trending hindi hits'],['Romantic','romantic hindi songs'],['Punjabi','punjabi hits'],['English','english pop hits'],['Bhakti','bhajan'],['Workout','workout hindi songs'],['Lo-fi','lofi hindi'],['Arijit','arijit singh'],['Bollywood','bollywood hits']];
+const CATS=[['All',null],['Trending','trending hindi hits'],['Romantic','romantic hindi songs'],['Punjabi','punjabi hits'],['English','english hits'],['Bhakti','bhajan'],['Workout','workout hindi songs'],['Lo-fi','lofi hindi'],['Arijit','arijit singh'],['Bollywood','bollywood hits']];
 $('chips').innerHTML=CATS.map((c,i)=>`<button class="chip ${i==0?'on':''}" onclick="cat(${i},this)">${c[0]}</button>`).join('');
 function setNav(id){['mHome','mSearch','mBangers','mLiked','mProfile'].forEach(n=>$(n).classList.toggle('on',n===id));
  $('navHome').classList.toggle('on',id==='mHome')}
@@ -301,7 +302,7 @@ async function cat(i,el){document.querySelectorAll('.chip').forEach(c=>c.classLi
  if(!CATS[i][1])return home(true);catByQuery(CATS[i][1],CATS[i][0])}
 async function catByQuery(q,name){setNav('mHome');showHomeHead(false);$('main').scrollTop=0;
  $('content').innerHTML='<div id="msg">Loading…</div>';
- let list=await search(q);if(/english/i.test(q))list=cleanEnglish(list);sections=[list];
+ let list=/english/i.test(q)?await englishList():await search(q);sections=[list];
  $('content').innerHTML=`<h2>${esc(name)}</h2>`+cards(list.slice(0,12),0)+'<h2>All songs</h2>'+rows(list,0);markRows()}
 async function bangers(){setNav('mBangers');showHomeHead(false);$('main').scrollTop=0;
  $('content').innerHTML='<div id="msg">Loading bangers…</div>';
@@ -312,15 +313,14 @@ function playAllBtn(off){return `<button class="bigplay" title="Play" onclick="p
 async function home(keepChip){setNav('mHome');showHomeHead(true);
  if(!keepChip)document.querySelectorAll('.chip').forEach((c,i)=>c.classList.toggle('on',i==0));
  $('content').innerHTML='<div id="msg">Loading your music…</div>';sections=[];
- const defs=[['Popular right now','trending hindi hits'],['Romantic hits','romantic hindi songs'],['Arijit Singh special','arijit singh'],['Party mode','punjabi party songs'],['English hits','english pop hits']];
+ const defs=[['Popular right now','trending hindi hits'],['Romantic hits','romantic hindi songs'],['Arijit Singh special','arijit singh'],['Party mode','punjabi party songs'],['English hits','english hits']];
  const loaded=[];
- for(const[name,q]of defs){try{let list=await search(q);
-  if(name==='English hits')list=cleanEnglish(list);
+ for(const[name,q]of defs){try{let list=name==='English hits'?await englishList():await search(q);
   loaded.push([name,list.slice(0,12)])}catch(e){}}
- const popIds=new Set((loaded[0]?loaded[0][1]:[]).map(t=>t.id));
- let jump=dedupe([...recent,...(loaded[1]?loaded[1][1]:[])]).filter(t=>recent.some(r=>r.id===t.id)||!popIds.has(t.id));
- if(jump.length<6)jump=dedupe([...jump,...(loaded[2]?loaded[2][1]:[])]).filter(t=>recent.some(r=>r.id===t.id)||!popIds.has(t.id));
- jump=jump.slice(0,12);
+ const excl=new Set([...(loaded[0]?loaded[0][1]:[]),...(loaded[1]?loaded[1][1]:[])].map(t=>t.id));
+ const srcs=[recent,loaded[1]?loaded[1][1]:[],loaded[2]?loaded[2][1]:[],loaded[3]?loaded[3][1]:[]];
+ const mixed=[];for(let i=0;i<12;i++)for(const src of srcs)if(src[i])mixed.push(src[i]);
+ let jump=dedupe(mixed).filter(t=>recent.some(r=>r.id===t.id)||!excl.has(t.id)).slice(0,12);
  sections=[jump,...loaded.map(x=>x[1])];
  let html='<h2>Daily Mix<small>Made for Krishna</small></h2>'+mixes();
  if(jump.length)html+='<h2>Jump back in</h2>'+hcards(jump,0);
