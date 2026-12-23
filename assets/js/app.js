@@ -1,0 +1,332 @@
+// Krishna Music — app: routing, views, rendering
+import { $, esc, fmt, dispArtist, dedupe, toast, ic, paintIcons } from './utils.js';
+import { search, searchMulti, englishList, cleanEnglish } from './api.js';
+import { store } from './store.js';
+import { player, initPlayerUI } from './player.js';
+
+let sections = [];       // track lists currently on screen (index = data-sec)
+let view = 'home';
+let homeCache = null;    // keep home instant on back-navigation
+
+const MIXES = [
+  ['Daily Mix 01', 'Trending + Bollywood', 'linear-gradient(135deg,#7c2d12,#431407)', 'trending bollywood hits'],
+  ['Daily Mix 02', 'Romantic vibes', 'linear-gradient(135deg,#831843,#3b0764)', 'romantic hindi songs'],
+  ['Daily Mix 03', 'Punjabi energy', 'linear-gradient(135deg,#134e4a,#052e16)', 'punjabi hits'],
+  ['Chill Mix', 'Lo-fi and slow', 'linear-gradient(135deg,#1e3a5f,#0f172a)', 'lofi hindi'],
+  ['Workout Mix', 'Full power', 'linear-gradient(135deg,#365314,#1a2e05)', 'workout hindi songs'],
+  ['Bhakti Mix', 'Morning peace', 'linear-gradient(135deg,#713f12,#451a03)', 'bhajan']
+];
+const CATS = [['All', null], ['Trending', 'trending hindi hits'], ['Romantic', 'romantic hindi songs'],
+  ['Punjabi', 'punjabi hits'], ['English', 'english hits'], ['Bhakti', 'bhajan'],
+  ['Workout', 'workout hindi songs'], ['Lo-fi', 'lofi hindi'], ['Arijit', 'arijit singh'], ['Bollywood', 'bollywood hits']];
+const HOME_ROWS = [
+  ['Trending Hindi', 'trending hindi hits'],
+  ['Romantic', 'romantic hindi songs'],
+  ['Party / Bangers', 'punjabi party songs'],
+  ['Arijit Singh', 'arijit singh'],
+  ['Punjabi Hits', 'punjabi hits'],
+  ['English Hits', 'english hits']
+];
+
+/* ---------- rendering helpers ---------- */
+const cardHTML = (t, sec, i) => `
+  <button class="card" data-sec="${sec}" data-i="${i}" data-id="${t.id}">
+    <span class="art"><img loading="lazy" src="${esc(t.artworkURL)}" alt=""><span class="pbtn">${ic('play')}</span></span>
+    <b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small>
+  </button>`;
+const hrow = (list, sec) => `<div class="hrow">${list.map((t, i) => cardHTML(t, sec, i)).join('')}</div>`;
+const grid = (list, sec) => `<div class="grid">${list.map((t, i) => cardHTML(t, sec, i)).join('')}</div>`;
+const rowHTML = (t, sec, i) => `
+  <div class="row" data-sec="${sec}" data-i="${i}" data-id="${t.id}" role="button" tabindex="0">
+    <img loading="lazy" src="${esc(t.artworkURL)}" alt="">
+    <div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>
+    <button class="icon-btn heart ${store.isLiked(t.id) ? 'liked' : ''}" data-like="${t.id}" title="Like" aria-label="Like ${esc(t.title)}">${ic(store.isLiked(t.id) ? 'heart' : 'heartOutline')}</button>
+    <span class="d">${fmt(t.duration)}</span>
+  </div>`;
+const rows = (list, sec) => list.map((t, i) => rowHTML(t, sec, i)).join('');
+const pageHead = (icon, bg, kicker, title, sub) => `
+  <div class="pagehead"><div class="bigthumb" style="background:${bg}">${ic(icon)}</div>
+  <div><p class="kicker">${kicker}</p><h1>${esc(title)}</h1><p>${esc(sub)}</p></div></div>`;
+const bigPlay = sec => `<button class="bigplay" data-playall="${sec}" title="Play all" aria-label="Play all">${ic('play')}</button>`;
+const skelCards = n => `<div class="grid" style="margin-top:28px">${'<div class="skel card-skel"></div>'.repeat(n)}</div>`;
+const skelRows = n => `<div style="margin-top:20px">${'<div class="skel row-skel"></div>'.repeat(n)}</div>`;
+const errorHTML = retry => `
+  <div class="msg"><b style="color:#fff">Music load nahi ho paya.</b><br>Network ya server slow hai — ek baar phir try karo.
+  <br><button class="btn-grad retry" data-retry="${retry}">Retry</button></div>`;
+
+function setContent(html) {
+  $('content').innerHTML = html;
+  $('content').classList.remove('fade-in'); void $('content').offsetWidth;
+  $('content').classList.add('fade-in');
+  markPlaying();
+}
+function markPlaying() {
+  const cur = player.current;
+  document.querySelectorAll('[data-id]').forEach(el =>
+    el.classList.toggle('playing', !!cur && el.dataset.id === cur.id));
+}
+function syncCounts() { $('likedCount').textContent = store.liked.length; }
+function setNav(name) {
+  view = name;
+  document.querySelectorAll('#side .nav, #mobilenav button').forEach(b =>
+    b.classList.toggle('on', b.dataset.nav === name));
+}
+function showHomeHead(v) { $('homehead').style.display = v ? '' : 'none'; }
+
+/* ---------- views ---------- */
+async function home() {
+  setNav('home'); showHomeHead(true);
+  document.querySelectorAll('.chip').forEach((c, i) => c.classList.toggle('on', i === 0));
+  if (homeCache) { sections = homeCache.sections; setContent(homeCache.html); renderQuick(); return; }
+  setContent(skelCards(10));
+  try {
+    const loaded = await Promise.all(HOME_ROWS.map(async ([name, q]) => {
+      let list = name === 'English Hits' ? await englishList() : await search(q);
+      if (list.length < 10 && name !== 'English Hits') list = dedupe([...list, ...await searchMulti(q).catch(() => [])]);
+      return [name, dedupe(list).slice(0, 12)];
+    }));
+    const ok = loaded.filter(([, l]) => l.length);
+    if (!ok.length) throw new Error('empty');
+    // Jump back in: recent first, then a mix of rows — no repeats with the first rows
+    const excl = new Set([...(ok[0]?.[1] || []), ...(ok[1]?.[1] || [])].map(t => t.id));
+    const srcs = [store.recent, ok[1]?.[1] || [], ok[3]?.[1] || [], ok[2]?.[1] || []];
+    const mixed = [];
+    for (let i = 0; i < 12; i++) for (const s of srcs) if (s[i]) mixed.push(s[i]);
+    const jump = dedupe(mixed).filter(t => store.recent.some(r => r.id === t.id) || !excl.has(t.id)).slice(0, 12);
+    sections = [jump, ...ok.map(x => x[1])];
+    let html = `<h2 class="sec">Daily Mix<small>Made for Krishna</small></h2><div class="hrow">` +
+      MIXES.map(m => `<button class="mix" style="background:${m[2]}" data-query="${esc(m[3])}" data-name="${esc(m[0])}">
+        <span class="mp">${ic('play')}</span><b>${m[0]}</b><small>${m[1]}</small></button>`).join('') + '</div>';
+    if (jump.length) html += `<h2 class="sec">Jump back in</h2>` + hrow(jump, 0);
+    ok.forEach(([name, list], i) => { html += `<h2 class="sec">${name}</h2>` + hrow(list, i + 1); });
+    homeCache = { sections, html };
+    setContent(html);
+    renderQuick();
+    paintHeroArt(ok[0][1]);
+  } catch (e) {
+    setContent(errorHTML('home'));
+    toast('Could not load music — check connection');
+  }
+}
+function paintHeroArt(list) {
+  const arts = dedupe(list).slice(0, 3);
+  if (arts.length) $('heroArt').innerHTML = arts.map(t => `<img src="${esc(t.artworkURL)}" alt="">`).join('');
+}
+function renderQuick() {
+  const src = dedupe([...store.recent, ...sections.flat()]).slice(0, 6);
+  $('quick').innerHTML = src.map(t =>
+    `<button class="qcard" data-quick="${t.id}"><img src="${esc(t.artworkURL)}" alt=""><b>${esc(t.title)}</b><span class="qplay">${ic('play')}</span></button>`).join('');
+}
+
+async function category(q, name) {
+  setNav('home'); showHomeHead(false); $('main').scrollTop = 0;
+  setContent(`<h2 class="sec">${esc(name)}</h2>` + skelRows(8));
+  try {
+    let list = /english/i.test(q) ? await englishList() : await search(q);
+    if (list.length < 12 && !/english/i.test(q)) list = dedupe([...list, ...await searchMulti(q).catch(() => [])]);
+    if (!list.length) throw new Error('empty');
+    sections = [list];
+    setContent(pageHead('music', 'linear-gradient(135deg,#a855f7,#ec4899 55%,#f97316)', 'Playlist', name, list.length + ' songs · Updated daily')
+      + bigPlay(0) + rows(list, 0));
+  } catch (e) { setContent(errorHTML('cat:' + q + '|' + name)); }
+}
+
+async function bangers() {
+  setNav('bangers'); showHomeHead(false); $('main').scrollTop = 0;
+  setContent(pageHead('fire', 'linear-gradient(135deg,#ea580c,#7c2d12)', 'Playlist', 'Only Bangers', 'Loading the hottest tracks…') + skelRows(8));
+  try {
+    const [a, b] = await Promise.all([search('punjabi party bangers'), search('bollywood party hits').catch(() => [])]);
+    const list = dedupe([...a, ...b]);
+    if (!list.length) throw new Error('empty');
+    sections = [list];
+    setContent(pageHead('fire', 'linear-gradient(135deg,#ea580c,#7c2d12)', 'Playlist', 'Only Bangers', 'Endless hits · ' + list.length + ' songs')
+      + bigPlay(0) + rows(list, 0));
+  } catch (e) { setContent(errorHTML('bangers')); }
+}
+
+function likedView() {
+  setNav('liked'); showHomeHead(false); $('main').scrollTop = 0;
+  sections = [store.liked];
+  setContent(pageHead('heart', 'linear-gradient(135deg,#6d28d9,#db2777)', 'Playlist', 'Liked Songs', 'Krishna · ' + store.liked.length + ' songs')
+    + (store.liked.length ? bigPlay(0) + rows(store.liked, 0)
+      : `<div class="msg"><b style="color:#fff">Abhi koi liked song nahi hai.</b><br>Kisi bhi song par heart tap karo, woh yahan aa jayega.<br><button class="btn-grad retry" data-nav="home">Explore Music</button></div>`));
+}
+function recentView() {
+  setNav('recent'); showHomeHead(false); $('main').scrollTop = 0;
+  sections = [store.recent];
+  setContent(pageHead('clock', 'linear-gradient(135deg,#0f766e,#164e63)', 'History', 'Recently Played', store.recent.length + ' songs')
+    + (store.recent.length ? bigPlay(0) + rows(store.recent, 0)
+      : `<div class="msg"><b style="color:#fff">Abhi kuch play nahi kiya.</b><br>Jo songs sunoge, woh yahan dikhenge.<br><button class="btn-grad retry" data-nav="home">Play Something</button></div>`));
+}
+
+let searchTimer, searchSeq = 0;
+function onSearch(q) {
+  clearTimeout(searchTimer);
+  if (!q) { home(); return; }
+  searchTimer = setTimeout(async () => {
+    const seq = ++searchSeq;
+    setNav('search'); showHomeHead(false); $('main').scrollTop = 0;
+    setContent(`<h2 class="sec">Results for “${esc(q)}”</h2>` + skelRows(7));
+    try {
+      let list = await searchMulti(q);
+      if (/english/i.test(q)) list = cleanEnglish(list);
+      if (seq !== searchSeq) return; // a newer search superseded this one
+      sections = [list];
+      setContent(`<h2 class="sec">Results for “${esc(q)}”<small>${list.length} songs</small></h2>`
+        + (list.length ? rows(list, 0) : `<div class="msg">“${esc(q)}” ke liye kuch nahi mila. Spelling check karke phir try karo.</div>`));
+    } catch (e) {
+      if (seq === searchSeq) setContent(errorHTML('search:' + q));
+    }
+  }, 380);
+}
+
+/* ---------- player UI sync ---------- */
+function syncPlayButtons(playing) {
+  $('pp').innerHTML = ic(playing ? 'pause' : 'play');
+  $('fpp').innerHTML = ic(playing ? 'pause' : 'play');
+  $('eq').classList.toggle('on', playing);
+}
+function syncHearts() {
+  const cur = player.current, on = !!cur && store.isLiked(cur.id);
+  for (const id of ['nheart', 'fheart']) {
+    $(id).innerHTML = ic(on ? 'heart' : 'heartOutline');
+    $(id).classList.toggle('liked', on);
+  }
+}
+function syncShuffleRepeat() {
+  for (const id of ['shuffle', 'fshuffle']) {
+    $(id).innerHTML = ic('shuffle');
+    $(id).classList.toggle('on', player.shuffle);
+  }
+  for (const id of ['repeat', 'frepeat']) {
+    $(id).innerHTML = ic('repeat') + (player.repeat === 'one' ? '<span class="badge1">1</span>' : '');
+    $(id).classList.toggle('on', player.repeat !== 'off');
+  }
+}
+function renderQueue() {
+  $('qlist').innerHTML = player.queue.length
+    ? player.queue.map((t, i) => `<div class="row ${i === player.idx ? 'playing' : ''}" data-queue="${i}" role="button" tabindex="0">
+        <img src="${esc(t.artworkURL)}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>
+        <span class="d">${fmt(t.duration)}</span></div>`).join('')
+    : '<p class="msg">Queue is empty. Play a song and the rest of its list lands here.</p>';
+}
+function toggleQueue(force) {
+  const open = force !== undefined ? force : !$('queue').classList.contains('open');
+  $('queue').classList.toggle('open', open);
+  $('scrim').classList.toggle('open', open);
+  if (open) renderQueue();
+}
+function likeTrack(t) {
+  if (!t) return;
+  const nowLiked = store.toggleLike(t);
+  toast(nowLiked ? 'Added to Liked Songs' : 'Removed from Liked Songs');
+  syncCounts(); syncHearts();
+  document.querySelectorAll(`[data-like="${t.id}"]`).forEach(b => {
+    b.innerHTML = ic(nowLiked ? 'heart' : 'heartOutline');
+    b.classList.toggle('liked', nowLiked);
+  });
+  if (view === 'liked') likedView();
+}
+
+/* ---------- events ---------- */
+function navigate(name) {
+  if (name === 'home') { $('search').value = ''; home(); }
+  else if (name === 'search') { setNav('search'); $('main').scrollTop = 0; $('search').focus(); }
+  else if (name === 'bangers') bangers();
+  else if (name === 'liked') likedView();
+  else if (name === 'recent') recentView();
+}
+document.addEventListener('click', e => {
+  const likeBtn = e.target.closest('[data-like]');
+  if (likeBtn) {
+    e.stopPropagation();
+    const row = likeBtn.closest('[data-sec]');
+    if (row) likeTrack(sections[+row.dataset.sec][+row.dataset.i]);
+    return;
+  }
+  const nav = e.target.closest('[data-nav]');
+  if (nav) { e.preventDefault(); navigate(nav.dataset.nav); return; }
+  const retry = e.target.closest('[data-retry]');
+  if (retry) {
+    const r = retry.dataset.retry;
+    if (r === 'home') { homeCache = null; home(); }
+    else if (r === 'bangers') bangers();
+    else if (r.startsWith('cat:')) { const [q, n] = r.slice(4).split('|'); category(q, n); }
+    else if (r.startsWith('search:')) onSearch(r.slice(7));
+    return;
+  }
+  const mix = e.target.closest('[data-query]');
+  if (mix) { category(mix.dataset.query, mix.dataset.name); return; }
+  const chip = e.target.closest('[data-chip]');
+  if (chip) {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+    chip.classList.add('on');
+    const [, q] = CATS[+chip.dataset.chip];
+    if (!q) home(); else category(q, CATS[+chip.dataset.chip][0]);
+    return;
+  }
+  const playAll = e.target.closest('[data-playall]');
+  if (playAll) { player.setQueue(sections[+playAll.dataset.playall], 0); return; }
+  const quick = e.target.closest('[data-quick]');
+  if (quick) {
+    for (const s of sections) {
+      const i = s.findIndex(t => t.id === quick.dataset.quick);
+      if (i > -1) { player.setQueue(s, i); return; }
+    }
+    return;
+  }
+  const qRow = e.target.closest('[data-queue]');
+  if (qRow) { player.play(+qRow.dataset.queue); return; }
+  const item = e.target.closest('[data-sec][data-i]');
+  if (item) player.setQueue(sections[+item.dataset.sec], +item.dataset.i);
+});
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA/.test(e.target.tagName);
+  if (e.key === '/' && !typing) { e.preventDefault(); navigate('search'); return; }
+  if (typing) return;
+  if (e.code === 'Space') { e.preventDefault(); player.toggle(); }
+  else if (e.key === 'ArrowRight' && e.shiftKey) player.next();
+  else if (e.key === 'ArrowLeft' && e.shiftKey) player.prev();
+  else if (e.key === 'ArrowRight') player.seekBy(10);
+  else if (e.key === 'ArrowLeft') player.seekBy(-10);
+  else if (e.key === 'Escape') { $('full').classList.remove('open'); toggleQueue(false); }
+  else if (e.key === 'Enter' && e.target.classList?.contains('row')) e.target.click();
+});
+
+$('search').addEventListener('input', e => onSearch(e.target.value.trim()));
+$('backBtn').addEventListener('click', () => navigate('home'));
+$('heroPlay').addEventListener('click', () => {
+  if (sections[1]?.length) player.setQueue(sections[1], 0);
+  else category('trending hindi hits', 'Trending');
+});
+$('pp').addEventListener('click', () => player.toggle());
+$('fpp').addEventListener('click', () => player.toggle());
+$('nextBtn').addEventListener('click', () => player.next());
+$('fnext').addEventListener('click', () => player.next());
+$('prevBtn').addEventListener('click', () => player.prev());
+$('fprev').addEventListener('click', () => player.prev());
+$('shuffle').addEventListener('click', () => { player.toggleShuffle(); syncShuffleRepeat(); });
+$('fshuffle').addEventListener('click', () => { player.toggleShuffle(); syncShuffleRepeat(); });
+$('repeat').addEventListener('click', () => { player.cycleRepeat(); syncShuffleRepeat(); });
+$('frepeat').addEventListener('click', () => { player.cycleRepeat(); syncShuffleRepeat(); });
+$('nheart').addEventListener('click', e => { e.stopPropagation(); likeTrack(player.current); });
+$('fheart').addEventListener('click', () => likeTrack(player.current));
+$('now').addEventListener('click', () => { if (player.current) $('full').classList.add('open'); });
+$('fullClose').addEventListener('click', () => $('full').classList.remove('open'));
+$('queueBtn').addEventListener('click', () => toggleQueue());
+$('queueClose').addEventListener('click', () => toggleQueue(false));
+$('scrim').addEventListener('click', () => toggleQueue(false));
+
+player.onTrack = () => { markPlaying(); syncHearts(); renderQueue(); };
+initPlayerUI(syncPlayButtons);
+
+/* ---------- boot ---------- */
+paintIcons();
+const hour = new Date().getHours();
+$('greet').textContent = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+$('chips').innerHTML = CATS.map((c, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-chip="${i}">${c[0]}</button>`).join('');
+syncPlayButtons(false);
+syncShuffleRepeat();
+syncHearts();
+syncCounts();
+home();

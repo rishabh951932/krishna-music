@@ -1,0 +1,62 @@
+// Krishna Music — shared utilities & SVG icons
+export const $ = id => document.getElementById(id);
+export const esc = s => (s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const fmt = s => (!s || isNaN(s)) ? '0:00' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+// Artist strings from the API list lyricists/composers first — show the last two (usually singers).
+export const dispArtist = s => {
+  const a = (s || '').split(/,|&/).map(x => x.trim()).filter(Boolean);
+  return a.slice(-2).join(', ') || s || 'Unknown artist';
+};
+const norm = s => (s || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const normTitle = s => norm((s || '').replace(/["“”'‘’]/g, '')
+  .replace(/\s*[-–—|:]\s*(from|feat\.?|ft\.?|featuring)\b.*$/i, '')
+  .replace(/\b(from|feat\.?|ft\.?|featuring)\b.*$/i, '')
+  .replace(/\b(official|audio|video|lyrical|full song|hd|4k)\b/gi, ''));
+const normArtists = s => (s || '').split(/,|&|\band\b|\bfeat\.?\b|\bft\.?\b/i)
+  .map(a => norm(a)).filter(Boolean).sort().join('|');
+/** Remove duplicate tracks: same id, same title+artists, or same normalized title. */
+export function dedupe(list) {
+  const seen = new Set(), out = [];
+  for (const t of list || []) {
+    if (!t || !t.id) continue;
+    const title = normTitle(t.title), artists = normArtists(t.artist);
+    const keys = ['id:' + t.id, 'ta:' + title + '|' + artists];
+    if (title) keys.push('t:' + title);
+    if (keys.some(k => seen.has(k))) continue;
+    keys.forEach(k => seen.add(k));
+    out.push(t);
+  }
+  return out;
+}
+let toastTimer;
+export function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+export const P = {
+  home: 'M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3z',
+  search: 'M10 2a8 8 0 1 0 4.9 14.3l5 5 1.4-1.4-5-5A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z',
+  heart: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+  heartOutline: 'M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zM12 18.6C7.2 14.3 4 11.4 4 8.5 4 6.5 5.5 5 7.5 5c1.3 0 2.6.7 3.3 1.8l1.2 1.7 1.2-1.7C13.9 5.7 15.2 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.9-3.2 5.8-8 10.1z',
+  play: 'M8 5v14l11-7z',
+  pause: 'M6 5h4v14H6zM14 5h4v14h-4z',
+  next: 'M6 6l8.5 6L6 18V6zm9.5 0H18v12h-2.5z',
+  prev: 'M18 6l-8.5 6L18 18V6zM6 6h2.5v12H6z',
+  shuffle: 'M10.6 9.2L5.4 4H2v3h3.4l3.7 3.7zM14.5 4l2.6 2.6L20 3.7V8h-4.3l2.9-2.9-1.4-1.4L13 7.9l-1.9-1.9zM2 17h3.4l5.2-5.2-1.5-1.5L5.4 14H2zM21 16.3l-2.9-2.9-1.4 1.4 2.9 2.9H15.3v2H20v4.3zM13 16.1l4.2 4.2 1.4-1.4-4.1-4.2z',
+  repeat: 'M17 2l4 4-4 4V7H8a3 3 0 0 0-3 3v1H3v-1a5 5 0 0 1 5-5h9zm0 13l-4 4 4 4v-3h1a5 5 0 0 0 5-5v-1h-2v1a3 3 0 0 1-3 3h-1zM7 15l-4-4 4-4v3h9a3 3 0 0 1 3 3v1h2v-1a5 5 0 0 0-5-5H7z',
+  queue: 'M3 6h13v2H3zm0 5h13v2H3zm0 5h9v2H3zm14-3l6 4-6 4z',
+  volume: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z',
+  music: 'M12 3v10.6A4 4 0 1 0 14 17V7h6V3z',
+  fire: 'M13.5.7s.7 2.6.7 4.8c0 2-1.3 3.4-3 3.4S8.5 7.5 8.5 5.5l.1-.9C5.4 6.8 3 10.1 3 14a9 9 0 0 0 18 0C21 8.5 17 4.5 13.5.7z',
+  clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6l4.2 2.5-.8 1.3L11 13.5V7h2z',
+  chevL: 'M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z',
+  chevD: 'M7.4 8.6L12 13.2l4.6-4.6L18 10l-6 6-6-6z',
+  close: 'M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z'
+};
+export const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+export function paintIcons(root = document) {
+  root.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
+}
