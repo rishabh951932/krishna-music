@@ -1,7 +1,7 @@
 // Krishna Music — player engine (single <audio>, queue, shuffle, repeat off/all/one)
-import { $, fmt, dispArtist, toast } from './utils.js';
-import { stream } from './api.js';
-import { store } from './store.js';
+import { $, fmt, dispArtist, toast } from './utils.js?v=4';
+import { stream } from './api.js?v=4';
+import { store } from './store.js?v=4';
 
 export const player = {
   queue: [],
@@ -24,7 +24,7 @@ export const player = {
     if (!this._back && this.idx > -1 && this.idx !== i) this.history.push(this.idx);
     this._back = false;
     this.idx = i;
-    try { this.audio.pause(); } catch (e) { /* not started yet */ }
+    try { this.audio.pause(); this.audio.currentTime = 0; } catch (e) { /* not started yet */ } // reset so prev() never reads the old track's elapsed time
     this.quality = '';
     paintNowPlaying(t);
     store.pushRecent(t);

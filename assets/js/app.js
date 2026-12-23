@@ -1,8 +1,8 @@
 // Krishna Music — app: routing, views, rendering
-import { $, esc, fmt, dispArtist, dedupe, toast, ic, paintIcons } from './utils.js';
-import { search, searchMulti, englishList, cleanEnglish } from './api.js';
-import { store } from './store.js';
-import { player, initPlayerUI } from './player.js';
+import { $, esc, fmt, dispArtist, dedupe, toast, ic, paintIcons } from './utils.js?v=4';
+import { search, searchMulti, englishList, cleanEnglish, rankTracks } from './api.js?v=4';
+import { store } from './store.js?v=4';
+import { player, initPlayerUI } from './player.js?v=4';
 
 let sections = [];       // track lists currently on screen (index = data-sec)
 let view = 'home';
@@ -40,12 +40,23 @@ const rowHTML = (t, sec, i) => `
   <div class="row" data-sec="${sec}" data-i="${i}" data-id="${t.id}" role="button" tabindex="0">
     <img loading="lazy" src="${esc(t.artworkURL)}" alt="">
     <div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>
-    <button class="icon-btn heart ${store.isLiked(t.id) ? 'liked' : ''}" data-like="${t.id}" title="Like" aria-label="Like ${esc(t.title)}">${ic(store.isLiked(t.id) ? 'heart' : 'heartOutline')}</button>
+    <button class="icon-btn heart ${store.isLiked(t.id) ? 'liked' : ''}" data-like="${t.id}" aria-pressed="${store.isLiked(t.id)}" title="Like" aria-label="Like ${esc(t.title)}">${ic(store.isLiked(t.id) ? 'heart' : 'heartOutline')}</button>
     <span class="d">${fmt(t.duration)}</span>
   </div>`;
 const rows = (list, sec) => list.map((t, i) => rowHTML(t, sec, i)).join('');
-const pageHead = (icon, bg, kicker, title, sub) => `
-  <div class="pagehead"><div class="bigthumb" style="background:${bg}">${ic(icon)}</div>
+const coverHTML = (list, icon, bg) => {
+  const seen = new Set(), arts = [];
+  for (const t of list || []) {
+    const u = (t.artworkURL || '').split('?')[0];
+    if (u && !seen.has(u)) { seen.add(u); arts.push(t.artworkURL); }
+    if (arts.length === 4) break;
+  }
+  if (arts.length >= 4) return `<div class="bigthumb collage">${arts.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>`;
+  if (arts.length) return `<div class="bigthumb"><img class="cover-img" src="${esc(arts[0])}" alt=""></div>`;
+  return `<div class="bigthumb" style="background:${bg}">${ic(icon)}</div>`;
+};
+const pageHead = (icon, bg, kicker, title, sub, list) => `
+  <div class="pagehead">${coverHTML(list, icon, bg)}
   <div><p class="kicker">${kicker}</p><h1>${esc(title)}</h1><p>${esc(sub)}</p></div></div>`;
 const bigPlay = sec => `<button class="bigplay" data-playall="${sec}" title="Play all" aria-label="Play all">${ic('play')}</button>`;
 const songCount = n => n + (n === 1 ? ' song' : ' songs');
@@ -59,12 +70,20 @@ function setContent(html) {
   $('content').innerHTML = html;
   $('content').classList.remove('fade-in'); void $('content').offsetWidth;
   $('content').classList.add('fade-in');
-  markPlaying();
+  markPlaying(); syncRowHearts();
 }
 function markPlaying() {
   const cur = player.current;
   document.querySelectorAll('[data-id]').forEach(el =>
     el.classList.toggle('playing', !!cur && el.dataset.id === cur.id));
+}
+function syncRowHearts() {
+  document.querySelectorAll('[data-like]').forEach(b => {
+    const on = store.isLiked(b.dataset.like);
+    b.innerHTML = ic(on ? 'heart' : 'heartOutline');
+    b.classList.toggle('liked', on);
+    b.setAttribute('aria-pressed', on);
+  });
 }
 function syncCounts() { $('likedCount').textContent = store.liked.length; }
 function setNav(name) {
@@ -85,7 +104,7 @@ async function home() {
       try {
         let list = name === 'English Hits' ? await englishList() : await search(q);
         if (list.length < 6 && name !== 'English Hits') list = dedupe([...list, ...await searchMulti(q).catch(() => [])]);
-        return [name, dedupe(list).slice(0, 12)];
+        return [name, (name === 'English Hits' ? dedupe(list) : rankTracks(dedupe(list), q)).slice(0, 12)];
       } catch (e) { return [name, []]; } // one slow row never blocks home
     }));
     const ok = loaded.filter(([, l]) => l.length);
@@ -97,8 +116,18 @@ async function home() {
     for (let i = 0; i < 12; i++) for (const s of srcs) if (s[i]) mixed.push(s[i]);
     const jump = dedupe(mixed).filter(t => store.recent.some(r => r.id === t.id) || !excl.has(t.id)).slice(0, 12);
     sections = [jump, ...ok.map(x => x[1])];
+    // Daily Mix covers: real artwork from the loaded rows (distinct per mix)
+    const mixArt = [], usedArt = new Set();
+    const artPool = ok.flatMap(([, l]) => l);
+    for (let i = 0; i < MIXES.length; i++) {
+      const t = artPool.find((x, j) => j >= i * 3 && x.artworkURL && !usedArt.has(x.artworkURL.split('?')[0]))
+        || artPool.find(x => x.artworkURL && !usedArt.has(x.artworkURL.split('?')[0]));
+      if (t) usedArt.add(t.artworkURL.split('?')[0]);
+      mixArt.push(t ? t.artworkURL : '');
+    }
     let html = `<h2 class="sec">Daily Mix<small>Made for Krishna</small></h2><div class="hrow">` +
-      MIXES.map(m => `<button class="mix" style="background:${m[2]}" data-query="${esc(m[3])}" data-name="${esc(m[0])}">
+      MIXES.map((m, i) => `<button class="mix" style="background:${m[2]}" data-query="${esc(m[3])}" data-name="${esc(m[0])}">
+        ${mixArt[i] ? `<img class="mix-art" loading="lazy" src="${esc(mixArt[i])}" alt="">` : ''}
         <span class="mp">${ic('play')}</span><b>${m[0]}</b><small>${m[1]}</small></button>`).join('') + '</div>';
     if (jump.length) html += `<h2 class="sec">Jump back in</h2>` + hrow(jump, 0);
     ok.forEach(([name, list], i) => { html += `<h2 class="sec">${name}</h2>` + hrow(list, i + 1); });
@@ -124,7 +153,7 @@ function paintHeroArt(list) {
 function renderQuick() {
   const src = dedupe([...store.recent, ...sections.flat()]).slice(0, 6);
   $('quick').innerHTML = src.map(t =>
-    `<button class="qcard" data-quick="${t.id}"><img src="${esc(t.artworkURL)}" alt=""><b>${esc(t.title)}</b><span class="qplay">${ic('play')}</span></button>`).join('');
+    `<button class="qcard" data-quick="${t.id}"><img src="${esc(t.artworkURL)}" alt=""><span class="qtext"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></span><span class="qplay">${ic('play')}</span></button>`).join('');
 }
 
 async function category(q, name) {
@@ -133,9 +162,10 @@ async function category(q, name) {
   try {
     let list = /english/i.test(q) ? await englishList() : await search(q);
     if (list.length < 8 && !/english/i.test(q)) list = dedupe([...list, ...await searchMulti(q).catch(() => [])]);
+    if (!/english/i.test(q)) list = rankTracks(list, q);
     if (!list.length) throw new Error('empty');
     sections = [list];
-    setContent(pageHead('music', '#26262e', 'Playlist', name, songCount(list.length) + ' · Updated daily')
+    setContent(pageHead('music', '#26262e', 'Playlist', name, songCount(list.length) + ' · Updated daily', list)
       + bigPlay(0) + rows(list, 0));
   } catch (e) { setContent(errorHTML('cat:' + q + '|' + name)); }
 }
@@ -148,7 +178,7 @@ async function bangers() {
     const list = dedupe([...a, ...b]);
     if (!list.length) throw new Error('empty');
     sections = [list];
-    setContent(pageHead('fire', '#6d2b1f', 'Playlist', 'Only Bangers', 'Endless hits · ' + songCount(list.length))
+    setContent(pageHead('fire', '#6d2b1f', 'Playlist', 'Only Bangers', 'Endless hits · ' + songCount(list.length), list)
       + bigPlay(0) + rows(list, 0));
   } catch (e) { setContent(errorHTML('bangers')); }
 }
@@ -156,14 +186,14 @@ async function bangers() {
 function likedView() {
   setNav('liked'); showHomeHead(false); $('main').scrollTop = 0;
   sections = [store.liked];
-  setContent(pageHead('heart', '#5b2333', 'Playlist', 'Liked Songs', 'Krishna · ' + songCount(store.liked.length))
+  setContent(pageHead('heart', '#5b2333', 'Playlist', 'Liked Songs', 'Krishna · ' + songCount(store.liked.length), store.liked)
     + (store.liked.length ? bigPlay(0) + rows(store.liked, 0)
       : `<div class="msg"><b style="color:#fff">Abhi koi liked song nahi hai.</b><br>Kisi bhi song par heart tap karo, woh yahan aa jayega.<br><button class="btn-grad retry" data-nav="home">Explore Music</button></div>`));
 }
 function recentView() {
   setNav('recent'); showHomeHead(false); $('main').scrollTop = 0;
   sections = [store.recent];
-  setContent(pageHead('clock', '#164e4a', 'History', 'Recently Played', songCount(store.recent.length))
+  setContent(pageHead('clock', '#164e4a', 'History', 'Recently Played', songCount(store.recent.length), store.recent)
     + (store.recent.length ? bigPlay(0) + rows(store.recent, 0)
       : `<div class="msg"><b style="color:#fff">Abhi kuch play nahi kiya.</b><br>Jo songs sunoge, woh yahan dikhenge.<br><button class="btn-grad retry" data-nav="home">Play Something</button></div>`));
 }
@@ -187,7 +217,7 @@ function searchView() {
 let searchTimer, searchSeq = 0;
 function onSearch(q) {
   clearTimeout(searchTimer);
-  if (!q) { home(); return; }
+  if (!q) { searchSeq++; searchView(); return; } // cleared query -> Search browse/moods, not Home
   searchTimer = setTimeout(async () => {
     const seq = ++searchSeq;
     setNav('search'); showHomeHead(false); $('main').scrollTop = 0;
@@ -232,6 +262,7 @@ function renderQueue() {
   $('qlist').innerHTML = player.queue.length
     ? player.queue.map((t, i) => `<div class="row ${i === player.idx ? 'playing' : ''}" data-queue="${i}" role="button" tabindex="0">
         <img src="${esc(t.artworkURL)}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>
+        <button class="icon-btn heart ${store.isLiked(t.id) ? 'liked' : ''}" data-like="${t.id}" aria-pressed="${store.isLiked(t.id)}" title="Like" aria-label="Like ${esc(t.title)}">${ic(store.isLiked(t.id) ? 'heart' : 'heartOutline')}</button>
         <span class="d">${fmt(t.duration)}</span></div>`).join('')
     : '<p class="msg">Queue is empty. Play a song and the rest of its list lands here.</p>';
 }
@@ -246,10 +277,7 @@ function likeTrack(t) {
   const nowLiked = store.toggleLike(t);
   toast(nowLiked ? 'Added to Liked Songs' : 'Removed from Liked Songs');
   syncCounts(); syncHearts();
-  document.querySelectorAll(`[data-like="${t.id}"]`).forEach(b => {
-    b.innerHTML = ic(nowLiked ? 'heart' : 'heartOutline');
-    b.classList.toggle('liked', nowLiked);
-  });
+  syncRowHearts();
   if (view === 'liked') likedView();
 }
 
@@ -267,6 +295,7 @@ document.addEventListener('click', e => {
     e.stopPropagation();
     const row = likeBtn.closest('[data-sec]');
     if (row) likeTrack(sections[+row.dataset.sec][+row.dataset.i]);
+    else likeTrack(player.queue.find(t => t.id === likeBtn.dataset.like)); // queue rows
     return;
   }
   const nav = e.target.closest('[data-nav]');

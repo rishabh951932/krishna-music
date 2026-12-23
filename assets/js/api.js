@@ -1,7 +1,7 @@
 // Krishna Music — Saavn worker API (Krishna's own Cloudflare Worker, no API key)
 // GET /api/search?q=  -> { tracks: [{ id, title, artist, duration, artworkURL, albumArtworkURL }] }
 // GET /api/stream?id= -> { url, format, quality: "320kbps", ... }
-import { dedupe } from './utils.js';
+import { dedupe } from './utils.js?v=4';
 
 export const API = 'https://saavn-extension.work06731.workers.dev';
 

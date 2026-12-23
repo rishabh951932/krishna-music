@@ -8,23 +8,36 @@ export const dispArtist = s => {
   return a.slice(-2).join(', ') || s || 'Unknown artist';
 };
 const norm = s => (s || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-const normTitle = s => norm((s || '').replace(/["“”'‘’]/g, '')
-  .replace(/\s*[-–—|:]\s*(from|feat\.?|ft\.?|featuring)\b.*$/i, '')
-  .replace(/\b(from|feat\.?|ft\.?|featuring)\b.*$/i, '')
-  .replace(/\b(official|audio|video|lyrical|full song|hd|4k)\b/gi, ''));
-const normArtists = s => (s || '').split(/,|&|\band\b|\bfeat\.?\b|\bft\.?\b/i)
-  .map(a => norm(a)).filter(Boolean).sort().join('|');
-/** Remove duplicate tracks: same id, same title+artists, or same normalized title. */
+const SUFFIX = /\s+(trending version|lo\s?fi( version)?|slowed(\s*(and|\+)?\s*reverb)?|sped\s?up|reverb|nightcore|remix( version)?|reprise|version|cv|cover|unplugged|acoustic|instrumental|karaoke|8d( audio)?|bass boosted|dj remix|mashup|official|audio|video|lyrical|full song|hd|4k)$/;
+const normTitle = s => {
+  let t = norm((s || '').replace(/["\u201c\u201d'\u2018\u2019]/g, '')
+    .replace(/\s*[-\u2013\u2014|:]\s*(from|feat\.?|ft\.?|featuring)\b.*$/i, '')
+    .replace(/\b(from|feat\.?|ft\.?|featuring)\b.*$/i, ''));
+  while (SUFFIX.test(t)) t = t.replace(SUFFIX, '').trim(); // "Vaaroon Trending Version" -> "vaaroon"
+  return t;
+};
+// Artist identity keys: full name + first token of each credited name
+// ("Arijit Singh" and "Arijit" match; "Kishore Kumar" vs "Sonu Kumar" don't).
+const artistKeys = s => {
+  const keys = new Set();
+  for (const a of (s || '').split(/,|&|\band\b|\bfeat\.?\b|\bft\.?\b/i)) {
+    const n = norm(a); if (!n) continue;
+    keys.add(n); keys.add(n.split(' ')[0]);
+  }
+  return keys;
+};
+/** Remove duplicate tracks: same id, or same normalized title by a shared
+ *  artist (near-duplicates like "Senorita" / "Senorita_CV" collapse, while
+ *  same-title songs by different artists are kept). First occurrence wins. */
 export function dedupe(list) {
-  const seen = new Set(), out = [];
+  const seenIds = new Set(), seen = [], out = [];
   for (const t of list || []) {
-    if (!t || !t.id) continue;
-    const title = normTitle(t.title), artists = normArtists(t.artist);
-    const keys = ['id:' + t.id, 'ta:' + title + '|' + artists];
-    if (title) keys.push('t:' + title);
-    if (keys.some(k => seen.has(k))) continue;
-    keys.forEach(k => seen.add(k));
-    out.push(t);
+    if (!t || !t.id || seenIds.has(t.id)) continue;
+    const title = normTitle(t.title), keys = artistKeys(t.artist);
+    const dup = title && seen.some(x => x.title === title &&
+      (!x.keys.size || !keys.size || [...keys].some(k => x.keys.has(k))));
+    if (dup) continue;
+    seenIds.add(t.id); seen.push({ title, keys }); out.push(t);
   }
   return out;
 }
