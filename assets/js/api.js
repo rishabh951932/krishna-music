@@ -1,7 +1,7 @@
 // Krishna Music — Saavn worker API (Krishna's own Cloudflare Worker, no API key)
 // GET /api/search?q=  -> { tracks: [{ id, title, artist, duration, artworkURL, albumArtworkURL }] }
 // GET /api/stream?id= -> { url, format, quality: "320kbps", ... }
-import { dedupe } from './utils.js?v=4';
+import { dedupe, dedupeTitles } from './utils.js?v=5';
 
 export const API = 'https://saavn-extension.work06731.workers.dev';
 
@@ -71,11 +71,19 @@ const JUNK = /\b(evil eye|sped(?:\s*up)?|slowed|reverb|nightcore|trending versio
 export const cleanEnglish = list => (list || []).filter(t =>
   !JUNK.test(t.title || '') && !/hindi|punjabi/i.test(t.artist || ''));
 
-/** Curated English hits — few parallel seed queries (cached), genuinely English. */
+/** Curated English hits: one best track per distinct title, queried in
+ *  parallel (cached). Taking a whole search page per title filled the row
+ *  with 12 covers of the first title, so pick exactly 1 per title. */
+const ENGLISH_TITLES = ['Shape of You', 'Blinding Lights', 'Levitating', 'Believer',
+  'Perfect Ed Sheeran', 'Senorita Shawn Mendes', 'Stay Justin Bieber', 'Peaches Justin Bieber',
+  'Heat Waves', 'As It Was', 'Someone You Loved', 'Montero', 'Dance Monkey', 'Faded Alan Walker'];
 export async function englishList() {
-  const qs = ['Shape of You', 'Blinding Lights', 'Levitating', 'Believer', 'Perfect Ed Sheeran', 'Senorita'];
-  const lists = await Promise.all(qs.map(q => search(q).catch(() => [])));
-  return cleanEnglish(dedupe(lists.flat())).slice(0, 12);
+  const picks = await Promise.all(ENGLISH_TITLES.map(async q => {
+    const list = cleanEnglish(await search(q).catch(() => []));
+    const want = norm(q.replace(/\s+(ed sheeran|justin bieber|alan walker|shawn mendes)$/i, ''));
+    return list.find(t => norm(t.title) === want) || list[0] || null;
+  }));
+  return dedupeTitles(picks.filter(Boolean)).slice(0, 12);
 }
 
 /** Resolve a playable stream URL (+ quality label) for a track id. */

@@ -1,8 +1,8 @@
 // Krishna Music — app: routing, views, rendering
-import { $, esc, fmt, dispArtist, dedupe, toast, ic, paintIcons } from './utils.js?v=4';
-import { search, searchMulti, englishList, cleanEnglish, rankTracks } from './api.js?v=4';
-import { store } from './store.js?v=4';
-import { player, initPlayerUI } from './player.js?v=4';
+import { $, esc, fmt, dispArtist, dedupe, dedupeTitles, toast, ic, paintIcons } from './utils.js?v=5';
+import { search, searchMulti, englishList, cleanEnglish, rankTracks } from './api.js?v=5';
+import { store } from './store.js?v=5';
+import { player, initPlayerUI } from './player.js?v=5';
 
 let sections = [];       // track lists currently on screen (index = data-sec)
 let view = 'home';
@@ -40,7 +40,7 @@ const rowHTML = (t, sec, i) => `
   <div class="row" data-sec="${sec}" data-i="${i}" data-id="${t.id}" role="button" tabindex="0">
     <img loading="lazy" src="${esc(t.artworkURL)}" alt="">
     <div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>
-    <button class="icon-btn heart ${store.isLiked(t.id) ? 'liked' : ''}" data-like="${t.id}" aria-pressed="${store.isLiked(t.id)}" title="Like" aria-label="Like ${esc(t.title)}">${ic(store.isLiked(t.id) ? 'heart' : 'heartOutline')}</button>
+    <button class="icon-btn heart ${store.isLiked(t) ? 'liked' : ''}" data-like="${t.id}" data-title="${esc(t.title)}" data-artist="${esc(t.artist)}" aria-pressed="${store.isLiked(t)}" title="Like" aria-label="Like ${esc(t.title)}">${ic(store.isLiked(t) ? 'heart' : 'heartOutline')}</button>
     <span class="d">${fmt(t.duration)}</span>
   </div>`;
 const rows = (list, sec) => list.map((t, i) => rowHTML(t, sec, i)).join('');
@@ -79,7 +79,7 @@ function markPlaying() {
 }
 function syncRowHearts() {
   document.querySelectorAll('[data-like]').forEach(b => {
-    const on = store.isLiked(b.dataset.like);
+    const on = store.isLiked(b.dataset.like, b.dataset.title, b.dataset.artist);
     b.innerHTML = ic(on ? 'heart' : 'heartOutline');
     b.classList.toggle('liked', on);
     b.setAttribute('aria-pressed', on);
@@ -104,7 +104,7 @@ async function home() {
       try {
         let list = name === 'English Hits' ? await englishList() : await search(q);
         if (list.length < 6 && name !== 'English Hits') list = dedupe([...list, ...await searchMulti(q).catch(() => [])]);
-        return [name, (name === 'English Hits' ? dedupe(list) : rankTracks(dedupe(list), q)).slice(0, 12)];
+        return [name, dedupeTitles(name === 'English Hits' ? list : rankTracks(dedupe(list), q)).slice(0, 12)];
       } catch (e) { return [name, []]; } // one slow row never blocks home
     }));
     const ok = loaded.filter(([, l]) => l.length);
@@ -114,14 +114,16 @@ async function home() {
     const srcs = [store.recent, ok[1]?.[1] || [], ok[3]?.[1] || [], ok[2]?.[1] || []];
     const mixed = [];
     for (let i = 0; i < 12; i++) for (const s of srcs) if (s[i]) mixed.push(s[i]);
-    const jump = dedupe(mixed).filter(t => store.recent.some(r => r.id === t.id) || !excl.has(t.id)).slice(0, 12);
+    const jump = dedupeTitles(dedupe(mixed)).filter(t => store.recent.some(r => r.id === t.id) || !excl.has(t.id)).slice(0, 12);
     sections = [jump, ...ok.map(x => x[1])];
     // Daily Mix covers: real artwork from the loaded rows (distinct per mix)
     const mixArt = [], usedArt = new Set();
     const artPool = ok.flatMap(([, l]) => l);
     for (let i = 0; i < MIXES.length; i++) {
-      const t = artPool.find((x, j) => j >= i * 3 && x.artworkURL && !usedArt.has(x.artworkURL.split('?')[0]))
-        || artPool.find(x => x.artworkURL && !usedArt.has(x.artworkURL.split('?')[0]));
+      const withArt = artPool.filter(x => x.artworkURL);
+      const t = withArt.find((x, j) => j >= i * 3 && !usedArt.has(x.artworkURL.split('?')[0]))
+        || withArt.find(x => !usedArt.has(x.artworkURL.split('?')[0]))
+        || withArt[(i * 5 + 2) % Math.max(withArt.length, 1)]; // reuse rotated art, never flat
       if (t) usedArt.add(t.artworkURL.split('?')[0]);
       mixArt.push(t ? t.artworkURL : '');
     }
@@ -242,7 +244,7 @@ function syncPlayButtons(playing) {
   $('eq').classList.toggle('on', playing);
 }
 function syncHearts() {
-  const cur = player.current, on = !!cur && store.isLiked(cur.id);
+  const cur = player.current, on = !!cur && store.isLiked(cur);
   for (const id of ['nheart', 'fheart']) {
     $(id).innerHTML = ic(on ? 'heart' : 'heartOutline');
     $(id).classList.toggle('liked', on);
@@ -262,7 +264,7 @@ function renderQueue() {
   $('qlist').innerHTML = player.queue.length
     ? player.queue.map((t, i) => `<div class="row ${i === player.idx ? 'playing' : ''}" data-queue="${i}" role="button" tabindex="0">
         <img src="${esc(t.artworkURL)}" alt=""><div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>
-        <button class="icon-btn heart ${store.isLiked(t.id) ? 'liked' : ''}" data-like="${t.id}" aria-pressed="${store.isLiked(t.id)}" title="Like" aria-label="Like ${esc(t.title)}">${ic(store.isLiked(t.id) ? 'heart' : 'heartOutline')}</button>
+        <button class="icon-btn heart ${store.isLiked(t) ? 'liked' : ''}" data-like="${t.id}" data-title="${esc(t.title)}" data-artist="${esc(t.artist)}" aria-pressed="${store.isLiked(t)}" title="Like" aria-label="Like ${esc(t.title)}">${ic(store.isLiked(t) ? 'heart' : 'heartOutline')}</button>
         <span class="d">${fmt(t.duration)}</span></div>`).join('')
     : '<p class="msg">Queue is empty. Play a song and the rest of its list lands here.</p>';
 }

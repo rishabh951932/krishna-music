@@ -41,6 +41,18 @@ export function dedupe(list) {
   }
   return out;
 }
+/** One track per normalized title (first wins) — for rows where the same
+ *  song by many cover artists would otherwise fill the whole row. */
+export function dedupeTitles(list) {
+  const seen = new Set(), out = [];
+  for (const t of list || []) {
+    if (!t || !t.id) continue;
+    const k = normTitle(t.title) || t.id;
+    if (seen.has(k)) continue;
+    seen.add(k); out.push(t);
+  }
+  return out;
+}
 let toastTimer;
 export function toast(msg) {
   const t = $('toast');

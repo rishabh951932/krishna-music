@@ -1,7 +1,7 @@
 // Krishna Music — player engine (single <audio>, queue, shuffle, repeat off/all/one)
-import { $, fmt, dispArtist, toast } from './utils.js?v=4';
-import { stream } from './api.js?v=4';
-import { store } from './store.js?v=4';
+import { $, fmt, dispArtist, toast } from './utils.js?v=5';
+import { stream } from './api.js?v=5';
+import { store } from './store.js?v=5';
 
 export const player = {
   queue: [],
