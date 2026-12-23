@@ -1,4 +1,4 @@
-// Krishna Music — shared utilities & SVG icons
+// Wavely — shared utilities & SVG icons
 export const $ = id => document.getElementById(id);
 export const esc = s => (s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const fmt = s => (!s || isNaN(s)) ? '0:00' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');

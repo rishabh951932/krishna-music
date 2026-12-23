@@ -1,8 +1,8 @@
-// Krishna Music — app: routing, views, rendering
-import { $, esc, fmt, dispArtist, dedupe, dedupeTitles, toast, ic, paintIcons } from './utils.js?v=5';
-import { search, searchMulti, englishList, cleanEnglish, rankTracks } from './api.js?v=5';
-import { store } from './store.js?v=5';
-import { player, initPlayerUI } from './player.js?v=5';
+// Wavely — app: routing, views, rendering
+import { $, esc, fmt, dispArtist, dedupe, dedupeTitles, toast, ic, paintIcons } from './utils.js?v=6';
+import { search, searchMulti, englishList, cleanEnglish, rankTracks } from './api.js?v=6';
+import { store } from './store.js?v=6';
+import { player, initPlayerUI } from './player.js?v=6';
 
 let sections = [];       // track lists currently on screen (index = data-sec)
 let view = 'home';

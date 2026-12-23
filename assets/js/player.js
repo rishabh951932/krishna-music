@@ -1,7 +1,7 @@
-// Krishna Music — player engine (single <audio>, queue, shuffle, repeat off/all/one)
-import { $, fmt, dispArtist, toast } from './utils.js?v=5';
-import { stream } from './api.js?v=5';
-import { store } from './store.js?v=5';
+// Wavely — player engine (single <audio>, queue, shuffle, repeat off/all/one)
+import { $, fmt, dispArtist, toast } from './utils.js?v=6';
+import { stream } from './api.js?v=6';
+import { store } from './store.js?v=6';
 
 export const player = {
   queue: [],
@@ -31,7 +31,7 @@ export const player = {
     if (this.onTrack) this.onTrack(t);
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title, artist: dispArtist(t.artist), album: 'Krishna Music',
+        title: t.title, artist: dispArtist(t.artist), album: 'Wavely',
         artwork: [{ src: t.artworkURL, sizes: '500x500', type: 'image/jpeg' }]
       });
     }
@@ -117,7 +117,7 @@ function paintNowPlaying(t) {
   $('miniBar').style.width = '0%';
   $('ntitle').title = t.title; $('ftitle').title = t.title;
   paintQuality('');
-  document.title = '▶ ' + t.title + ' · Krishna Music';
+  document.title = '▶ ' + t.title + ' · Wavely';
 }
 function paintQuality(q) {
   const show = !!q;
