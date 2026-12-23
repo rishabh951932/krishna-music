@@ -1,0 +1,1 @@
+{"description":"Wavely full-stack backend — zero-dependency Node.js API (auth, playlists, liked, Saavn proxy) + static frontend server","engines":{"node":">=18"},"license":"MIT","main":"index.js","name":"wavely-server","scripts":{"dev":"node --watch index.js","start":"node index.js"},"type":"module","version":"1.0.0"}
