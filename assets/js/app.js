@@ -1,8 +1,8 @@
 // Wavely — app: routing, views, rendering
-import { $, esc, fmt, dispArtist, dedupe, dedupeTitles, toast, ic, paintIcons } from './utils.js?v=7';
-import { search, searchMulti, englishList, cleanEnglish, rankTracks } from './api.js?v=7';
-import { store } from './store.js?v=7';
-import { player, initPlayerUI } from './player.js?v=7';
+import { $, esc, fmt, dispArtist, dedupe, dedupeTitles, toast, ic, paintIcons } from './utils.js?v=8';
+import { search, searchMulti, englishList, cleanEnglish, rankTracks } from './api.js?v=8';
+import { store } from './store.js?v=8';
+import { player, initPlayerUI } from './player.js?v=8';
 
 let sections = [];       // track lists currently on screen (index = data-sec)
 let view = 'home';
@@ -252,12 +252,21 @@ function syncHearts() {
 }
 function syncShuffleRepeat() {
   for (const id of ['shuffle', 'fshuffle']) {
-    $(id).innerHTML = ic('shuffle');
-    $(id).classList.toggle('on', player.shuffle);
+    const b = $(id);
+    b.innerHTML = ic('shuffle');
+    b.classList.toggle('on', player.shuffle);
+    b.setAttribute('aria-pressed', String(player.shuffle));
+    b.title = player.shuffle ? 'Shuffle on' : 'Shuffle off';
+    b.setAttribute('aria-label', b.title);
   }
   for (const id of ['repeat', 'frepeat']) {
-    $(id).innerHTML = ic('repeat') + (player.repeat === 'one' ? '<span class="badge1">1</span>' : '');
-    $(id).classList.toggle('on', player.repeat !== 'off');
+    const b = $(id);
+    b.innerHTML = ic('repeat') + (player.repeat === 'one' ? '<span class="badge1" aria-hidden="true">1</span>' : '');
+    b.classList.toggle('on', player.repeat !== 'off');
+    b.classList.toggle('one', player.repeat === 'one');
+    b.setAttribute('aria-pressed', String(player.repeat !== 'off'));
+    b.title = player.repeat === 'off' ? 'Repeat off' : player.repeat === 'all' ? 'Repeat all' : 'Repeat one';
+    b.setAttribute('aria-label', b.title);
   }
 }
 function renderQueue() {

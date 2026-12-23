@@ -70,8 +70,22 @@ export const P = {
   pause: 'M6 5h4v14H6zM14 5h4v14h-4z',
   next: 'M6 6l8.5 6L6 18V6zm9.5 0H18v12h-2.5z',
   prev: 'M18 6l-8.5 6L18 18V6zM6 6h2.5v12H6z',
-  shuffle: 'M10.6 9.2L5.4 4H2v3h3.4l3.7 3.7zM14.5 4l2.6 2.6L20 3.7V8h-4.3l2.9-2.9-1.4-1.4L13 7.9l-1.9-1.9zM2 17h3.4l5.2-5.2-1.5-1.5L5.4 14H2zM21 16.3l-2.9-2.9-1.4 1.4 2.9 2.9H15.3v2H20v4.3zM13 16.1l4.2 4.2 1.4-1.4-4.1-4.2z',
-  repeat: 'M17 2l4 4-4 4V7H8a3 3 0 0 0-3 3v1H3v-1a5 5 0 0 1 5-5h9zm0 13l-4 4 4 4v-3h1a5 5 0 0 0 5-5v-1h-2v1a3 3 0 0 1-3 3h-1zM7 15l-4-4 4-4v3h9a3 3 0 0 1 3 3v1h2v-1a5 5 0 0 0-5-5H7z',
+  // Stroke icons (arrays) — hand-drawn clean geometry, round caps.
+  // Shuffle: two crossing arrows with a gap at the cross so it stays
+  // legible at 20px. Repeat: two loop arrows, symmetric.
+  shuffle: [
+    'M3 6h3.2c3.9 0 5.9 12 9.8 12H20',
+    'M16.6 14.6 20 18l-3.4 3.4',
+    'M3 18h3.2c1.9 0 3.3-2.8 4.8-5.9',
+    'M13.4 8.9c.8-1.6 1.6-2.9 2.6-2.9h4',
+    'M16.6 2.6 20 6l-3.4 3.4'
+  ],
+  repeat: [
+    'M4 12.5V9a3 3 0 0 1 3-3h11',
+    'M14.8 2.8 18 6l-3.2 3.2',
+    'M20 11.5V15a3 3 0 0 1-3 3H6',
+    'M9.2 14.8 6 18l3.2 3.2'
+  ],
   queue: 'M3 6h13v2H3zm0 5h13v2H3zm0 5h9v2H3zm14-3l6 4-6 4z',
   volume: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z',
   music: 'M12 3v10.6A4 4 0 1 0 14 17V7h6V3z',
@@ -81,7 +95,9 @@ export const P = {
   chevD: 'M7.4 8.6L12 13.2l4.6-4.6L18 10l-6 6-6-6z',
   close: 'M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z'
 };
-export const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+export const ic = n => Array.isArray(P[n])
+  ? `<svg class="ic ic-stroke" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[n].map(d => `<path d="${d}"/>`).join('')}</svg>`
+  : `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 export function paintIcons(root = document) {
   root.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
 }

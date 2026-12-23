@@ -1,7 +1,7 @@
 // Wavely — player engine (single <audio>, queue, shuffle, repeat off/all/one)
-import { $, fmt, dispArtist, toast } from './utils.js?v=7';
-import { stream } from './api.js?v=7';
-import { store } from './store.js?v=7';
+import { $, fmt, dispArtist, toast } from './utils.js?v=8';
+import { stream } from './api.js?v=8';
+import { store } from './store.js?v=8';
 
 export const player = {
   queue: [],

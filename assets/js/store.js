@@ -1,5 +1,5 @@
 // Wavely — localStorage store (liked songs + recently played)
-import { dedupe } from './utils.js?v=7';
+import { dedupe } from './utils.js?v=8';
 
 const load = key => { try { return dedupe(JSON.parse(localStorage.getItem(key) || '[]')); } catch (e) { return []; } };
 const save = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* storage full/blocked */ } };
