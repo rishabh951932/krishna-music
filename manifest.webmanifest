@@ -1,1 +1,30 @@
-{"background_color": "#0a0a0a", "description": "Premium music streaming \u2014 trending Hindi, romantic, Punjabi, party and English hits in up to 320kbps.", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "./assets/favicon.svg", "type": "image/svg+xml"}], "name": "Wavely", "scope": "./", "short_name": "Wavely", "start_url": "./index.html", "theme_color": "#0a0a0a"}
+{
+  "name": "Wavely",
+  "short_name": "Wavely",
+  "description": "Wavely \u2014 feel every beat. Premium music streaming \u2014 trending Hindi, romantic, Punjabi, party and English hits in up to 320kbps.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/logo-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

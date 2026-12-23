@@ -1,10 +1,18 @@
-# Wavely 🎧
+<p align="center"><img src="./assets/logo.svg" alt="Wavely — feel every beat" width="360"></p>
 
 **Wavely — feel every beat.** Premium music streaming web app (formerly Krishna Music).
 
 **Music that hits different.** A premium, Spotify/Apple-Music-grade music streaming website — trending Hindi, romantic, Arijit Singh, Punjabi party bangers and English hits, streaming in up to **320kbps**.
 
 🔗 **Live:** https://rishabh951932.github.io/krishna-music/
+
+## Brand
+
+- **Name:** Wavely · **Tagline:** feel every beat
+- **Logo:** the "Pulse W" — five rounded equalizer pills whose tops and bottoms zig-zag into a **W** (sound wave + letterform), lime with an off-white centre pill
+- **Colors:** Ink `#0a0a0a` · Lime `#c6f16d` · Off-white `#f4f6ee` · Muted `#9aa08f`
+- **Type:** Sora (display/wordmark) + Inter (UI)
+- **Assets:** `assets/logo.svg` (full lockup) · `assets/logo-mark.svg` (mark only) · `assets/favicon.svg` (app icon) · `assets/og-image.svg` (1200×630 share card)
 
 ## Features
 
@@ -34,7 +42,10 @@ krishna-music/
 ├── manifest.webmanifest        # PWA manifest
 ├── README.md
 └── assets/
-    ├── favicon.svg             # Wavely logo mark
+    ├── favicon.svg             # Wavely app icon (Pulse W)
+    ├── logo.svg                # Full logo lockup
+    ├── logo-mark.svg           # Logo mark only
+    ├── og-image.svg            # 1200×630 share card
     ├── css/
     │   └── style.css           # Design system, layout, player, responsive
     └── js/
