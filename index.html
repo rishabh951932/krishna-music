@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krishna Music — Trending, Romantic, Punjabi &amp; Party Hits</title>
+<meta name="description" content="Krishna Music — premium music streaming. Trending Hindi, romantic, Arijit Singh, Punjabi party bangers and English hits in up to 320kbps.">
+<meta name="theme-color" content="#07070d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Krishna Music">
+<meta property="og:title" content="Krishna Music — Music that hits different">
+<meta property="og:description" content="Trending Hindi, romantic, Arijit Singh, Punjabi party bangers and English hits in up to 320kbps.">
+<meta property="og:url" content="https://rishabh951932.github.io/krishna-music/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Krishna Music">
+<meta name="twitter:description" content="Premium music streaming — trending, romantic, Punjabi &amp; party hits in up to 320kbps.">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+<div class="mesh" aria-hidden="true"></div>
+
+<div id="app">
+  <!-- Sidebar (desktop) -->
+  <aside id="side">
+    <a class="logo" href="#" data-nav="home" aria-label="Krishna Music home">
+      <img src="./assets/favicon.svg" alt="">
+      <span>Krishna<em>Music</em></span>
+    </a>
+    <nav class="sidenav" aria-label="Main">
+      <button class="nav on" data-nav="home"><span data-ic="home"></span>Home</button>
+      <button class="nav" data-nav="search"><span data-ic="search"></span>Search</button>
+      <button class="nav" data-nav="bangers"><span data-ic="fire"></span>Bangers</button>
+      <button class="nav" data-nav="liked"><span data-ic="heart"></span>Liked Songs<span class="count" id="likedCount">0</span></button>
+      <button class="nav" data-nav="recent"><span data-ic="clock"></span>Recently Played</button>
+    </nav>
+    <div class="side-card">
+      <p class="side-card-k">NOW TRENDING</p>
+      <h3>Party mode, full volume.</h3>
+      <p>Punjabi bangers aur Bollywood hits — ek tap mein.</p>
+      <button class="btn-grad" data-nav="bangers">Play Bangers</button>
+    </div>
+    <p class="side-foot">Up to 320kbps streaming<br>Unofficial fan project</p>
+  </aside>
+
+  <!-- Main -->
+  <main id="main">
+    <header id="top">
+      <button class="icon-btn" id="backBtn" title="Home" aria-label="Home"><span data-ic="chevL"></span></button>
+      <div id="searchwrap">
+        <span data-ic="search"></span>
+        <input id="search" type="search" placeholder="Search songs, artists…" autocomplete="off" aria-label="Search songs">
+        <kbd>/</kbd>
+      </div>
+      <span class="quality-badge" title="Streaming quality">320 kbps</span>
+      <button class="avatar" data-nav="liked" title="Your liked songs" aria-label="Your liked songs">K</button>
+    </header>
+    <div id="body">
+      <section id="homehead">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="hero-k" id="greet">Good evening</p>
+            <h1>Music that hits<br><span class="grad">different.</span></h1>
+            <p class="hero-sub">Trending Hindi, romantic, Punjabi party aur English hits — premium sound, zero clutter.</p>
+            <div class="hero-cta">
+              <button class="btn-grad big" id="heroPlay"><span data-ic="play"></span>Play Trending</button>
+              <button class="btn-ghost big" data-nav="bangers">Bangers</button>
+            </div>
+          </div>
+          <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+        </div>
+        <div id="quick" class="quick"></div>
+        <div class="chips" id="chips"></div>
+      </section>
+      <section id="content" aria-live="polite"></section>
+      <footer class="foot">
+        <div class="foot-main">
+          <img src="./assets/favicon.svg" alt="">
+          <div>
+            <b>Krishna Music</b>
+            <p>Music that hits different — trending Hindi, romantic, Punjabi party aur English hits, premium sound ke saath.</p>
+          </div>
+        </div>
+        <nav class="foot-links" aria-label="Footer">
+          <div><h4>Explore</h4>
+            <button data-nav="home">Home</button>
+            <button data-nav="bangers">Bangers</button>
+            <button data-nav="search">Search</button>
+          </div>
+          <div><h4>Your Library</h4>
+            <button data-nav="liked">Liked Songs</button>
+            <button data-nav="recent">Recently Played</button>
+          </div>
+          <div><h4>About</h4>
+            <p>Unofficial fan project by Krishna. Powered by his own Saavn worker (JioSaavn API), streaming up to 320kbps. All music belongs to its respective owners.</p>
+          </div>
+        </nav>
+        <p class="foot-copy">© 2026 Krishna Music · Made with passion in India</p>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<!-- Player -->
+<footer id="player">
+  <div id="playerGlow" aria-hidden="true"></div>
+  <div id="now" title="Open Now Playing">
+    <div id="nthumb"><span data-ic="music"></span><img id="nimg" alt=""></div>
+    <div class="now-meta"><b id="ntitle">Nothing playing</b><small id="nartist">Pick a song to start</small></div>
+    <div class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
+  <button class="icon-btn heart" id="nheart" title="Like" aria-label="Like current song"></button>
+  <div id="ctrl">
+    <div id="btns">
+      <button id="shuffle" title="Shuffle" aria-label="Shuffle"></button>
+      <button id="prevBtn" title="Previous" aria-label="Previous"><span data-ic="prev"></span></button>
+      <button id="pp" title="Play / Pause (Space)" aria-label="Play or pause"></button>
+      <button id="nextBtn" title="Next" aria-label="Next"><span data-ic="next"></span></button>
+      <button id="repeat" title="Repeat" aria-label="Repeat"></button>
+    </div>
+    <div id="seekwrap">
+      <span id="cur">0:00</span>
+      <input type="range" id="seek" value="0" min="0" max="100" step="0.1" aria-label="Seek">
+      <span id="dur">0:00</span>
+    </div>
+  </div>
+  <div id="rightctl">
+    <span class="quality-badge small" id="qBadge" hidden>320 kbps</span>
+    <button class="icon-btn" id="queueBtn" title="Queue" aria-label="Queue"><span data-ic="queue"></span></button>
+    <span data-ic="volume"></span>
+    <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9" aria-label="Volume">
+  </div>
+  <div id="miniProgress" aria-hidden="true"><i id="miniBar"></i></div>
+</footer>
+
+<!-- Mobile bottom nav -->
+<nav id="mobilenav" aria-label="Mobile">
+  <button class="on" data-nav="home"><span data-ic="home"></span>Home</button>
+  <button data-nav="search"><span data-ic="search"></span>Search</button>
+  <button data-nav="bangers"><span data-ic="fire"></span>Bangers</button>
+  <button data-nav="liked"><span data-ic="heart"></span>Liked</button>
+  <button data-nav="recent"><span data-ic="clock"></span>Recent</button>
+</nav>
+
+<!-- Queue drawer -->
+<aside id="queue" aria-label="Play queue">
+  <div class="queue-head"><h3>Up Next</h3><button class="icon-btn" id="queueClose" aria-label="Close queue"><span data-ic="close"></span></button></div>
+  <div id="qlist"><p class="msg">Queue is empty</p></div>
+</aside>
+<div id="scrim"></div>
+
+<!-- Full-screen Now Playing -->
+<section id="full" aria-label="Now playing">
+  <div id="fullBg" aria-hidden="true"></div>
+  <button class="icon-btn full-x" id="fullClose" aria-label="Close now playing"><span data-ic="chevD"></span></button>
+  <p class="full-k">NOW PLAYING</p>
+  <img id="fimg" alt="Album artwork">
+  <h2 id="ftitle"></h2>
+  <p id="fartist"></p>
+  <span class="quality-badge" id="fqBadge" hidden>320 kbps · High Quality</span>
+  <div class="fseek"><span id="fcur">0:00</span><input type="range" id="fseek" value="0" min="0" max="100" step="0.1" aria-label="Seek"><span id="fdur">0:00</span></div>
+  <div class="fbtns">
+    <button id="fshuffle" aria-label="Shuffle"></button>
+    <button id="fprev" aria-label="Previous"><span data-ic="prev"></span></button>
+    <button id="fpp" aria-label="Play or pause"></button>
+    <button id="fnext" aria-label="Next"><span data-ic="next"></span></button>
+    <button id="frepeat" aria-label="Repeat"></button>
+  </div>
+  <button class="icon-btn heart full-heart" id="fheart" aria-label="Like current song"></button>
+</section>
+
+<div id="toast" role="status"></div>
+<audio id="audio" preload="auto"></audio>
+<script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>
