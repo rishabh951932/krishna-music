@@ -1,7 +1,7 @@
 // Wavely — Saavn worker API (Krishna's own Cloudflare Worker, no API key)
 // GET /api/search?q=  -> { tracks: [{ id, title, artist, duration, artworkURL, albumArtworkURL }] }
 // GET /api/stream?id= -> { url, format, quality: "320kbps", ... }
-import { dedupe, dedupeTitles } from './utils.js?v=8';
+import { dedupe, dedupeTitles } from './utils.js?v=9';
 
 export const API = 'https://saavn-extension.work06731.workers.dev';
 

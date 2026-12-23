@@ -1,8 +1,9 @@
 // Wavely — app: routing, views, rendering
-import { $, esc, fmt, dispArtist, dedupe, dedupeTitles, toast, ic, paintIcons } from './utils.js?v=8';
-import { search, searchMulti, englishList, cleanEnglish, rankTracks } from './api.js?v=8';
-import { store } from './store.js?v=8';
-import { player, initPlayerUI } from './player.js?v=8';
+import { $, esc, fmt, dispArtist, dedupe, dedupeTitles, toast, ic, paintIcons } from './utils.js?v=9';
+import { search, searchMulti, englishList, cleanEnglish, rankTracks } from './api.js?v=9';
+import { store } from './store.js?v=9';
+import { player, initPlayerUI } from './player.js?v=9';
+import { backend, loggedIn, checkBackend, login, register, logout, pushLiked, createPlaylist, deletePlaylist, addToPlaylist, removeFromPlaylist } from './backend.js?v=9';
 
 let sections = [];       // track lists currently on screen (index = data-sec)
 let view = 'home';
@@ -36,14 +37,16 @@ const cardHTML = (t, sec, i) => `
   </button>`;
 const hrow = (list, sec) => `<div class="hrow">${list.map((t, i) => cardHTML(t, sec, i)).join('')}</div>`;
 const grid = (list, sec) => `<div class="grid">${list.map((t, i) => cardHTML(t, sec, i)).join('')}</div>`;
-const rowHTML = (t, sec, i) => `
+const rowHTML = (t, sec, i, plId) => `
   <div class="row" data-sec="${sec}" data-i="${i}" data-id="${t.id}" role="button" tabindex="0">
     <img loading="lazy" src="${esc(t.artworkURL)}" alt="">
     <div class="t"><b>${esc(t.title)}</b><small>${esc(dispArtist(t.artist))}</small></div>
+    <button class="icon-btn addpl" data-addpl="${t.id}" title="Add to playlist" aria-label="Add ${esc(t.title)} to playlist">${ic('plus')}</button>
     <button class="icon-btn heart ${store.isLiked(t) ? 'liked' : ''}" data-like="${t.id}" data-title="${esc(t.title)}" data-artist="${esc(t.artist)}" aria-pressed="${store.isLiked(t)}" title="Like" aria-label="Like ${esc(t.title)}">${ic(store.isLiked(t) ? 'heart' : 'heartOutline')}</button>
+    ${plId ? `<button class="icon-btn removepl" data-removepl="${t.id}" title="Remove from playlist" aria-label="Remove ${esc(t.title)} from playlist">${ic('trash')}</button>` : ''}
     <span class="d">${fmt(t.duration)}</span>
   </div>`;
-const rows = (list, sec) => list.map((t, i) => rowHTML(t, sec, i)).join('');
+const rows = (list, sec, plId) => list.map((t, i) => rowHTML(t, sec, i, plId)).join('');
 const coverHTML = (list, icon, bg) => {
   const seen = new Set(), arts = [];
   for (const t of list || []) {
@@ -200,6 +203,126 @@ function recentView() {
       : `<div class="msg"><b style="color:#fff">Abhi kuch play nahi kiya.</b><br>Jo songs sunoge, woh yahan dikhenge.<br><button class="btn-grad retry" data-nav="home">Play Something</button></div>`));
 }
 
+let openPlaylistId = null;
+function playlistView(id) {
+  const pl = backend.playlists.find(x => x.id === id);
+  if (!pl) { toast('Playlist nahi mili'); return; }
+  openPlaylistId = id;
+  setNav('playlists'); showHomeHead(false); $('main').scrollTop = 0;
+  sections = [pl.tracks || []];
+  setContent(pageHead('list', '#23395d', 'Your Playlist', pl.name,
+      songCount((pl.tracks || []).length) + (backend.online && loggedIn() ? ' · Synced' : ' · Saved on this device'), pl.tracks)
+    + `<div class="pl-actions">${pl.tracks?.length ? bigPlay(0) : ''}
+       <button class="btn-ghost" data-delpl="${esc(pl.id)}">${ic('trash')}Delete playlist</button></div>`
+    + (pl.tracks?.length ? rows(pl.tracks, 0, pl.id)
+      : `<div class="msg"><b style="color:#fff">Playlist khaali hai.</b><br>Kisi song ke + button se yahan add karo.<br><button class="btn-grad retry" data-nav="home">Explore Music</button></div>`));
+  renderSidePlaylists();
+}
+
+/* ---------- account + playlists UI ---------- */
+function renderAccount() {
+  const box = $('accountBox'), btn = $('accountBtn');
+  if (loggedIn()) {
+    const name = backend.user.name || backend.user.email || 'User';
+    box.innerHTML = `<div class="account-row"><span class="account-ava">${esc(name.trim()[0].toUpperCase())}</span>
+      <span class="account-meta"><b>${esc(name)}</b><small>${backend.online ? 'Synced' : 'Offline mode'}</small></span>
+      <button class="icon-btn" id="logoutBtn" title="Logout" aria-label="Logout">${ic('logout')}</button></div>`;
+    btn.textContent = name.trim()[0].toUpperCase();
+    btn.title = name + ' — account';
+    $('logoutBtn').addEventListener('click', () => { logout(); toast('Logout ho gaya'); });
+  } else {
+    const offline = backend.checked && !backend.online;
+    box.innerHTML = `<button class="btn-grad account-login" id="loginBtn">${ic('user')}Login${offline ? '' : ''}</button>
+      <p class="account-hint">${offline ? 'Backend offline — playlists is device par save hongi' : 'Playlists har device par sync karo'}</p>`;
+    btn.textContent = 'K';
+    btn.title = offline ? 'Login (backend offline)' : 'Login';
+    $('loginBtn').addEventListener('click', openAuth);
+  }
+}
+function renderSidePlaylists() {
+  const el = $('sidePlaylists');
+  el.innerHTML = backend.playlists.length
+    ? backend.playlists.map(pl => `<button class="side-pl ${pl.id === openPlaylistId ? 'on' : ''}" data-openpl="${esc(pl.id)}">
+        ${pl.tracks?.[0]?.artworkURL ? `<img src="${esc(pl.tracks[0].artworkURL)}" alt="">` : `<span class="side-pl-ic">${ic('list')}</span>`}
+        <span class="side-pl-meta"><b>${esc(pl.name)}</b><small>${songCount((pl.tracks || []).length)}</small></span></button>`).join('')
+    : '<p class="side-empty">Abhi koi playlist nahi — + dabakar banao</p>';
+}
+function renderAccountUI() { renderAccount(); renderSidePlaylists(); }
+
+let authMode = 'login';
+function openAuth() {
+  const offline = backend.checked && !backend.online;
+  $('authNote').textContent = offline
+    ? 'Backend abhi connected nahi hai, isliye login live site par kaam nahi karega. Music, liked aur playlists is device par bilkul normal chalenge. Backend deploy karke wavely_api_base set karne par login live ho jayega (README dekho).'
+    : '';
+  $('authError').hidden = true;
+  $('authModal').hidden = false;
+  setTimeout(() => $('authEmail').focus(), 60);
+}
+function closeModals() { $('authModal').hidden = true; $('plModal').hidden = true; }
+function setAuthMode(mode) {
+  authMode = mode;
+  document.querySelectorAll('[data-auth-tab]').forEach(b => b.classList.toggle('on', b.dataset.authTab === mode));
+  $('authNameWrap').hidden = mode !== 'register';
+  $('authSubmit').textContent = mode === 'register' ? 'Account banao' : 'Login';
+  $('authPass').autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+  $('authError').hidden = true;
+}
+
+function openCreatePlaylist(afterCreate) {
+  $('plModalTitle').textContent = 'New Playlist';
+  $('plModalBody').innerHTML = `<form id="plCreateForm">
+      <label>Playlist ka naam<input id="plName" type="text" maxlength="80" placeholder="e.g. Gym Bangers" required></label>
+      <p class="auth-error" id="plError" hidden></p>
+      <button class="btn-grad auth-submit" type="submit">Playlist banao</button></form>`;
+  $('plModal').hidden = false;
+  setTimeout(() => $('plName').focus(), 60);
+  $('plCreateForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    try {
+      const pl = await createPlaylist($('plName').value);
+      closeModals(); toast('Playlist ban gayi: ' + pl.name);
+      if (afterCreate) afterCreate(pl); else playlistView(pl.id);
+    } catch (err) {
+      const er = $('plError'); er.textContent = err.message; er.hidden = false;
+    }
+  });
+}
+function openAddToPlaylist(track) {
+  if (!track) { toast('Pehle ek song play karo'); return; }
+  $('plModalTitle').textContent = 'Add to playlist';
+  $('plModalBody').innerHTML = `<p class="modal-sub">${esc(track.title)} — ${esc(dispArtist(track.artist))}</p>
+    <div class="pl-pick">${backend.playlists.map(pl => `<button class="pl-pick-row" data-pickpl="${esc(pl.id)}">
+        ${pl.tracks?.[0]?.artworkURL ? `<img src="${esc(pl.tracks[0].artworkURL)}" alt="">` : `<span class="side-pl-ic">${ic('list')}</span>`}
+        <span class="side-pl-meta"><b>${esc(pl.name)}</b><small>${songCount((pl.tracks || []).length)}</small></span></button>`).join('')}
+      <button class="pl-pick-row new" data-picknew="1"><span class="side-pl-ic">${ic('plus')}</span>
+        <span class="side-pl-meta"><b>New playlist</b><small>Naam dekar banao</small></span></button></div>`;
+  $('plModal').hidden = false;
+  $('plModalBody').querySelectorAll('[data-pickpl]').forEach(b => b.addEventListener('click', async () => {
+    try {
+      const added = await addToPlaylist(b.dataset.pickpl, track);
+      closeModals();
+      toast(added ? 'Playlist mein add ho gaya' : 'Ye song pehle se playlist mein hai');
+      if (openPlaylistId === b.dataset.pickpl && view === 'playlists') playlistView(openPlaylistId);
+    } catch (err) { toast(err.message); }
+  }));
+  $('plModalBody').querySelector('[data-picknew]').addEventListener('click', () =>
+    openCreatePlaylist(async pl => { await addToPlaylist(pl.id, track).catch(() => {}); toast('Playlist mein add ho gaya'); }));
+}
+
+function playlistsView() {
+  setNav('playlists'); showHomeHead(false); $('main').scrollTop = 0;
+  sections = [];
+  setContent(`<h2 class="sec">Your Playlists<small>${backend.online && loggedIn() ? 'Synced to your account' : 'Saved on this device'}</small></h2>
+    <div class="browse-grid">
+      <button class="browse-tile pl-new-tile" id="plNewTile"><b>+ New Playlist</b></button>
+      ${backend.playlists.map(pl => `<button class="browse-tile pl-tile" data-openpl="${esc(pl.id)}">
+        ${pl.tracks?.[0]?.artworkURL ? `<img src="${esc(pl.tracks[0].artworkURL)}" alt="">` : ''}
+        <b>${esc(pl.name)}</b><small>${songCount((pl.tracks || []).length)}</small></button>`).join('')}
+    </div>
+    ${backend.playlists.length ? '' : '<p class="search-hint">Abhi koi playlist nahi hai — New Playlist se pehli banao, phir kisi song ke + button se add karo.</p>'}`);
+  $('plNewTile').addEventListener('click', () => openCreatePlaylist());
+}
 const BROWSE = [
   ['Trending Hindi', 'trending hindi hits', '#6d2b1f'], ['Romantic', 'romantic hindi songs', '#5b2333'],
   ['Punjabi Hits', 'punjabi hits', '#14532d'], ['Party / Bangers', 'bollywood party hits', '#713f12'],
@@ -286,6 +409,7 @@ function toggleQueue(force) {
 function likeTrack(t) {
   if (!t) return;
   const nowLiked = store.toggleLike(t);
+  pushLiked(t, nowLiked); // server sync when logged in + online; local always saved
   toast(nowLiked ? 'Added to Liked Songs' : 'Removed from Liked Songs');
   syncCounts(); syncHearts();
   syncRowHearts();
@@ -299,8 +423,36 @@ function navigate(name) {
   else if (name === 'bangers') bangers();
   else if (name === 'liked') likedView();
   else if (name === 'recent') recentView();
+  else if (name === 'playlists') playlistsView();
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-close-modal]') || e.target.classList?.contains('modal')) { closeModals(); return; }
+  const authTab = e.target.closest('[data-auth-tab]');
+  if (authTab) { setAuthMode(authTab.dataset.authTab); return; }
+  const addBtn = e.target.closest('[data-addpl]');
+  if (addBtn) {
+    e.stopPropagation();
+    const row = addBtn.closest('[data-sec]');
+    openAddToPlaylist(row ? sections[+row.dataset.sec][+row.dataset.i]
+      : player.queue.find(t => t.id === addBtn.dataset.addpl));
+    return;
+  }
+  const removeBtn = e.target.closest('[data-removepl]');
+  if (removeBtn && openPlaylistId) {
+    e.stopPropagation();
+    try { await removeFromPlaylist(openPlaylistId, removeBtn.dataset.removepl); toast('Playlist se hataya'); playlistView(openPlaylistId); }
+    catch (err) { toast(err.message); }
+    return;
+  }
+  const openPl = e.target.closest('[data-openpl]');
+  if (openPl) { playlistView(openPl.dataset.openpl); return; }
+  const delPl = e.target.closest('[data-delpl]');
+  if (delPl) {
+    if (!confirm('Ye playlist delete kar dein?')) return;
+    try { await deletePlaylist(delPl.dataset.delpl); openPlaylistId = null; toast('Playlist delete ho gayi'); navigate('home'); }
+    catch (err) { toast(err.message); }
+    return;
+  }
   const likeBtn = e.target.closest('[data-like]');
   if (likeBtn) {
     e.stopPropagation();
@@ -354,7 +506,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft' && e.shiftKey) player.prev();
   else if (e.key === 'ArrowRight') player.seekBy(10);
   else if (e.key === 'ArrowLeft') player.seekBy(-10);
-  else if (e.key === 'Escape') { $('full').classList.remove('open'); toggleQueue(false); }
+  else if (e.key === 'Escape') { $('full').classList.remove('open'); toggleQueue(false); closeModals(); }
   else if (e.key === 'Enter' && e.target.classList?.contains('row')) e.target.click();
 });
 
@@ -394,4 +546,30 @@ syncPlayButtons(false);
 syncShuffleRepeat();
 syncHearts();
 syncCounts();
+backend.onChange = () => { renderAccountUI(); syncCounts(); syncHearts(); syncRowHearts(); if (view === 'liked') likedView(); };
+renderAccountUI();
+checkBackend(); // health-check; offline = site works exactly as before
+$('accountBtn').addEventListener('click', () => loggedIn() ? toast('Logged in: ' + (backend.user.name || backend.user.email)) : openAuth());
+$('newPlaylistBtn').addEventListener('click', () => openCreatePlaylist());
+$('nadd').addEventListener('click', e => { e.stopPropagation(); openAddToPlaylist(player.current); });
+$('authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('authSubmit'), er = $('authError');
+  btn.disabled = true; btn.textContent = 'Ruko…'; er.hidden = true;
+  try {
+    const email = $('authEmail').value.trim(), pass = $('authPass').value;
+    const user = authMode === 'register'
+      ? await register($('authName').value.trim(), email, pass)
+      : await login(email, pass);
+    closeModals();
+    toast('Welcome, ' + (user.name || user.email) + '!');
+  } catch (err) {
+    er.textContent = backend.online || backend.base ? err.message
+      : 'Backend connected nahi hai — login abhi live nahi hai. Playlists is device par save ho rahi hain.';
+    er.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = authMode === 'register' ? 'Account banao' : 'Login';
+  }
+});
 home();
