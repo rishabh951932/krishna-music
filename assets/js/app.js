@@ -9,12 +9,12 @@ let view = 'home';
 let homeCache = null;    // keep home instant on back-navigation
 
 const MIXES = [
-  ['Daily Mix 01', 'Trending + Bollywood', 'linear-gradient(135deg,#7c2d12,#431407)', 'trending bollywood hits'],
-  ['Daily Mix 02', 'Romantic vibes', 'linear-gradient(135deg,#831843,#3b0764)', 'romantic hindi songs'],
-  ['Daily Mix 03', 'Punjabi energy', 'linear-gradient(135deg,#134e4a,#052e16)', 'punjabi hits'],
-  ['Chill Mix', 'Lo-fi and slow', 'linear-gradient(135deg,#1e3a5f,#0f172a)', 'lofi hindi'],
-  ['Workout Mix', 'Full power', 'linear-gradient(135deg,#365314,#1a2e05)', 'workout hindi songs'],
-  ['Bhakti Mix', 'Morning peace', 'linear-gradient(135deg,#713f12,#451a03)', 'bhajan']
+  ['Daily Mix 01', 'Trending + Bollywood', '#6d2b1f', 'trending bollywood hits'],
+  ['Daily Mix 02', 'Romantic vibes', '#5b2333', 'romantic hindi songs'],
+  ['Daily Mix 03', 'Punjabi energy', '#14532d', 'punjabi hits'],
+  ['Chill Mix', 'Lo-fi and slow', '#23395d', 'lofi hindi'],
+  ['Workout Mix', 'Full power', '#3f6212', 'workout hindi songs'],
+  ['Bhakti Mix', 'Morning peace', '#713f12', 'bhajan']
 ];
 const CATS = [['All', null], ['Trending', 'trending hindi hits'], ['Romantic', 'romantic hindi songs'],
   ['Punjabi', 'punjabi hits'], ['English', 'english hits'], ['Bhakti', 'bhajan'],
@@ -126,20 +126,20 @@ async function category(q, name) {
     if (list.length < 12 && !/english/i.test(q)) list = dedupe([...list, ...await searchMulti(q).catch(() => [])]);
     if (!list.length) throw new Error('empty');
     sections = [list];
-    setContent(pageHead('music', 'linear-gradient(135deg,#a855f7,#ec4899 55%,#f97316)', 'Playlist', name, list.length + ' songs · Updated daily')
+    setContent(pageHead('music', '#26262e', 'Playlist', name, list.length + ' songs · Updated daily')
       + bigPlay(0) + rows(list, 0));
   } catch (e) { setContent(errorHTML('cat:' + q + '|' + name)); }
 }
 
 async function bangers() {
   setNav('bangers'); showHomeHead(false); $('main').scrollTop = 0;
-  setContent(pageHead('fire', 'linear-gradient(135deg,#ea580c,#7c2d12)', 'Playlist', 'Only Bangers', 'Loading the hottest tracks…') + skelRows(8));
+  setContent(pageHead('fire', '#6d2b1f', 'Playlist', 'Only Bangers', 'Loading the hottest tracks…') + skelRows(8));
   try {
     const [a, b] = await Promise.all([search('punjabi party bangers'), search('bollywood party hits').catch(() => [])]);
     const list = dedupe([...a, ...b]);
     if (!list.length) throw new Error('empty');
     sections = [list];
-    setContent(pageHead('fire', 'linear-gradient(135deg,#ea580c,#7c2d12)', 'Playlist', 'Only Bangers', 'Endless hits · ' + list.length + ' songs')
+    setContent(pageHead('fire', '#6d2b1f', 'Playlist', 'Only Bangers', 'Endless hits · ' + list.length + ' songs')
       + bigPlay(0) + rows(list, 0));
   } catch (e) { setContent(errorHTML('bangers')); }
 }
@@ -147,14 +147,14 @@ async function bangers() {
 function likedView() {
   setNav('liked'); showHomeHead(false); $('main').scrollTop = 0;
   sections = [store.liked];
-  setContent(pageHead('heart', 'linear-gradient(135deg,#6d28d9,#db2777)', 'Playlist', 'Liked Songs', 'Krishna · ' + store.liked.length + ' songs')
+  setContent(pageHead('heart', '#5b2333', 'Playlist', 'Liked Songs', 'Krishna · ' + store.liked.length + ' songs')
     + (store.liked.length ? bigPlay(0) + rows(store.liked, 0)
       : `<div class="msg"><b style="color:#fff">Abhi koi liked song nahi hai.</b><br>Kisi bhi song par heart tap karo, woh yahan aa jayega.<br><button class="btn-grad retry" data-nav="home">Explore Music</button></div>`));
 }
 function recentView() {
   setNav('recent'); showHomeHead(false); $('main').scrollTop = 0;
   sections = [store.recent];
-  setContent(pageHead('clock', 'linear-gradient(135deg,#0f766e,#164e63)', 'History', 'Recently Played', store.recent.length + ' songs')
+  setContent(pageHead('clock', '#164e4a', 'History', 'Recently Played', store.recent.length + ' songs')
     + (store.recent.length ? bigPlay(0) + rows(store.recent, 0)
       : `<div class="msg"><b style="color:#fff">Abhi kuch play nahi kiya.</b><br>Jo songs sunoge, woh yahan dikhenge.<br><button class="btn-grad retry" data-nav="home">Play Something</button></div>`));
 }
