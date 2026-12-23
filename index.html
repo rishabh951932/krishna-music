@@ -19,19 +19,19 @@
 <meta name="twitter:image" content="https://rishabh951932.github.io/krishna-music/assets/og-image.svg">
 <meta name="twitter:title" content="Wavely">
 <meta name="twitter:description" content="Premium music streaming — trending, romantic, Punjabi &amp; party hits in up to 320kbps.">
-<link rel="icon" href="./assets/favicon.svg?v=7" type="image/svg+xml">
+<link rel="icon" href="./assets/favicon.svg?v=8" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./assets/css/style.css?v=7">
+<link rel="stylesheet" href="./assets/css/style.css?v=8">
 </head>
 <body>
 <div id="app">
   <!-- Sidebar (desktop) -->
   <aside id="side">
     <a class="logo" href="#" data-nav="home" aria-label="Wavely home">
-      <img src="./assets/logo-mark.svg?v=7" alt="">
+      <img src="./assets/logo-mark.svg?v=8" alt="">
       <span>Wave<em>ly</em></span>
     </a>
     <nav class="sidenav" aria-label="Main">
@@ -63,7 +63,7 @@
   <!-- Main -->
   <main id="main">
     <header id="top">
-      <a class="mobile-logo" href="#" data-nav="home" aria-label="Wavely home"><img src="./assets/logo-mark.svg?v=7" alt=""><span>Wave<em>ly</em></span></a>
+      <a class="mobile-logo" href="#" data-nav="home" aria-label="Wavely home"><img src="./assets/logo-mark.svg?v=8" alt=""><span>Wave<em>ly</em></span></a>
       <button class="icon-btn" id="backBtn" title="Home" aria-label="Home"><span data-ic="chevL"></span></button>
       <div id="searchwrap">
         <span data-ic="search"></span>
@@ -92,7 +92,7 @@
       <section id="content" aria-live="polite"></section>
       <footer class="foot">
         <div class="foot-main">
-          <img src="./assets/logo-mark.svg?v=7" alt="">
+          <img src="./assets/logo-mark.svg?v=8" alt="">
           <div>
             <b>Wave<em>ly</em></b>
             <p>Feel every beat — trending Hindi, romantic, Punjabi party aur English hits, premium sound ke saath.</p>
@@ -129,11 +129,11 @@
   <button class="icon-btn heart" id="nheart" title="Like" aria-label="Like current song"></button>
   <div id="ctrl">
     <div id="btns">
-      <button id="shuffle" title="Shuffle" aria-label="Shuffle"></button>
+      <button id="shuffle" title="Shuffle off" aria-label="Shuffle off" aria-pressed="false"></button>
       <button id="prevBtn" title="Previous" aria-label="Previous"><span data-ic="prev"></span></button>
       <button id="pp" title="Play / Pause (Space)" aria-label="Play or pause"></button>
       <button id="nextBtn" title="Next" aria-label="Next"><span data-ic="next"></span></button>
-      <button id="repeat" title="Repeat" aria-label="Repeat"></button>
+      <button id="repeat" title="Repeat off" aria-label="Repeat off" aria-pressed="false"></button>
     </div>
     <div id="seekwrap">
       <span id="cur">0:00</span>
@@ -177,17 +177,17 @@
   <span class="quality-badge" id="fqBadge" hidden>320 kbps</span>
   <div class="fseek"><span id="fcur">0:00</span><input type="range" id="fseek" value="0" min="0" max="100" step="0.1" aria-label="Seek"><span id="fdur">0:00</span></div>
   <div class="fbtns">
-    <button id="fshuffle" aria-label="Shuffle"></button>
+    <button id="fshuffle" title="Shuffle off" aria-label="Shuffle off" aria-pressed="false"></button>
     <button id="fprev" aria-label="Previous"><span data-ic="prev"></span></button>
     <button id="fpp" aria-label="Play or pause"></button>
     <button id="fnext" aria-label="Next"><span data-ic="next"></span></button>
-    <button id="frepeat" aria-label="Repeat"></button>
+    <button id="frepeat" title="Repeat off" aria-label="Repeat off" aria-pressed="false"></button>
   </div>
   <button class="icon-btn heart full-heart" id="fheart" aria-label="Like current song"></button>
 </section>
 
 <div id="toast" role="status"></div>
 <audio id="audio" preload="auto"></audio>
-<script type="module" src="./assets/js/app.js?v=7"></script>
+<script type="module" src="./assets/js/app.js?v=8"></script>
 </body>
 </html>
