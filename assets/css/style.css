@@ -26,7 +26,7 @@ img{display:block}
 
 /* logo + sidebar */
 .logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text);padding:2px 10px 26px}
-.logo img{width:36px;height:36px;border-radius:10px}
+.logo img{width:38px;height:38px;filter:drop-shadow(0 4px 14px rgba(198,241,109,.35))}
 .logo span{font-family:'Sora',sans-serif;font-weight:800;font-size:20px;letter-spacing:-.02em}
 .logo em{font-style:normal;color:var(--accent)}
 .sidenav{display:flex;flex-direction:column;gap:4px}
@@ -220,7 +220,8 @@ img{display:block}
 /* footer */
 .foot{margin-top:64px;padding-top:36px;border-top:1px solid var(--line)}
 .foot-main{display:flex;gap:16px;align-items:flex-start;max-width:520px}
-.foot-main img{width:40px;height:40px;border-radius:11px}
+.foot-main img{width:44px;height:44px;filter:drop-shadow(0 4px 14px rgba(198,241,109,.30))}
+.foot-main b em,.mobile-logo em{font-style:normal;color:var(--accent)}
 .foot-main b{font-family:'Sora',sans-serif;font-size:17px}
 .foot-main p{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.6}
 .foot-links{display:flex;gap:64px;flex-wrap:wrap;margin-top:34px}
@@ -355,7 +356,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
   #top{flex-wrap:wrap;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px 12px;
     background:linear-gradient(var(--bg) 82%,transparent)}
   .mobile-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
-  .mobile-logo img{width:34px;height:34px;border-radius:9px}
+  .mobile-logo img{width:36px;height:36px;filter:drop-shadow(0 4px 12px rgba(198,241,109,.35))}
   .mobile-logo span{font-family:'Sora',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.02em}
   #backBtn{display:none}
   #searchwrap{order:3;flex-basis:100%;max-width:none;height:50px;background:var(--panel2)}
