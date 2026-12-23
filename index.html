@@ -19,19 +19,19 @@
 <meta name="twitter:image" content="https://rishabh951932.github.io/krishna-music/assets/og-image.svg">
 <meta name="twitter:title" content="Wavely">
 <meta name="twitter:description" content="Premium music streaming — trending, romantic, Punjabi &amp; party hits in up to 320kbps.">
-<link rel="icon" href="./assets/favicon.svg?v=8" type="image/svg+xml">
+<link rel="icon" href="./assets/favicon.svg?v=9" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./assets/css/style.css?v=8">
+<link rel="stylesheet" href="./assets/css/style.css?v=9">
 </head>
 <body>
 <div id="app">
   <!-- Sidebar (desktop) -->
   <aside id="side">
     <a class="logo" href="#" data-nav="home" aria-label="Wavely home">
-      <img src="./assets/logo-mark.svg?v=8" alt="">
+      <img src="./assets/logo-mark.svg?v=9" alt="">
       <span>Wave<em>ly</em></span>
     </a>
     <nav class="sidenav" aria-label="Main">
@@ -52,6 +52,13 @@
         <button data-query="90s bollywood hits" data-name="90s Classics"><i class="gdot g6"></i>90s Classics</button>
       </div>
     </div>
+    <div class="side-playlists">
+      <p class="side-browse-k">Your Playlists
+        <button class="side-add" id="newPlaylistBtn" title="Create playlist" aria-label="Create playlist"><span data-ic="plus"></span></button>
+      </p>
+      <div id="sidePlaylists"><p class="side-empty">Abhi koi playlist nahi — + dabakar banao</p></div>
+    </div>
+    <div id="accountBox"></div>
     <div class="side-card">
       <b>Party mode</b>
       <p>Full volume bangers, ek tap mein.</p>
@@ -63,14 +70,14 @@
   <!-- Main -->
   <main id="main">
     <header id="top">
-      <a class="mobile-logo" href="#" data-nav="home" aria-label="Wavely home"><img src="./assets/logo-mark.svg?v=8" alt=""><span>Wave<em>ly</em></span></a>
+      <a class="mobile-logo" href="#" data-nav="home" aria-label="Wavely home"><img src="./assets/logo-mark.svg?v=9" alt=""><span>Wave<em>ly</em></span></a>
       <button class="icon-btn" id="backBtn" title="Home" aria-label="Home"><span data-ic="chevL"></span></button>
       <div id="searchwrap">
         <span data-ic="search"></span>
         <input id="search" type="search" placeholder="Search songs, artists…" autocomplete="off" aria-label="Search songs">
         <kbd>/</kbd>
       </div>
-      <button class="avatar" data-nav="liked" title="Your liked songs" aria-label="Your liked songs">K</button>
+      <button class="avatar" id="accountBtn" title="Login" aria-label="Account">K</button>
     </header>
     <div id="body">
       <section id="homehead">
@@ -92,7 +99,7 @@
       <section id="content" aria-live="polite"></section>
       <footer class="foot">
         <div class="foot-main">
-          <img src="./assets/logo-mark.svg?v=8" alt="">
+          <img src="./assets/logo-mark.svg?v=9" alt="">
           <div>
             <b>Wave<em>ly</em></b>
             <p>Feel every beat — trending Hindi, romantic, Punjabi party aur English hits, premium sound ke saath.</p>
@@ -107,6 +114,7 @@
           <div><h4>Your Library</h4>
             <button data-nav="liked">Liked Songs</button>
             <button data-nav="recent">Recently Played</button>
+            <button data-nav="playlists">Your Playlists</button>
           </div>
           <div><h4>About</h4>
             <p>Unofficial fan project by Krishna. Powered by his own Saavn worker (JioSaavn API), streaming up to 320kbps. All music belongs to its respective owners.</p>
@@ -143,6 +151,7 @@
   </div>
   <div id="rightctl">
     <span class="quality-badge small" id="qBadge" hidden>320 kbps</span>
+    <button class="icon-btn" id="nadd" title="Add to playlist" aria-label="Add current song to playlist"><span data-ic="plus"></span></button>
     <button class="icon-btn" id="queueBtn" title="Queue" aria-label="Queue"><span data-ic="queue"></span></button>
     <span data-ic="volume"></span>
     <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9" aria-label="Volume">
@@ -186,8 +195,39 @@
   <button class="icon-btn heart full-heart" id="fheart" aria-label="Like current song"></button>
 </section>
 
+<!-- Auth modal -->
+<div class="modal" id="authModal" hidden role="dialog" aria-modal="true" aria-label="Login">
+  <div class="modal-card">
+    <button class="icon-btn modal-x" data-close-modal aria-label="Close"><span data-ic="close"></span></button>
+    <img class="modal-logo" src="./assets/logo-mark.svg?v=9" alt="">
+    <h3>Wave<em>ly</em> account</h3>
+    <p class="modal-sub" id="authSub">Login karo — playlists aur liked songs har device par sync honge.</p>
+    <div class="auth-tabs" role="tablist">
+      <button class="auth-tab on" data-auth-tab="login" role="tab">Login</button>
+      <button class="auth-tab" data-auth-tab="register" role="tab">Register</button>
+    </div>
+    <form id="authForm" novalidate>
+      <label id="authNameWrap" hidden>Naam<input id="authName" type="text" autocomplete="name" placeholder="Tumhara naam"></label>
+      <label>Email<input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+      <label>Password<input id="authPass" type="password" autocomplete="current-password" placeholder="••••••••" required></label>
+      <p class="auth-error" id="authError" hidden></p>
+      <button class="btn-grad auth-submit" id="authSubmit" type="submit">Login</button>
+    </form>
+    <p class="auth-note" id="authNote"></p>
+  </div>
+</div>
+
+<!-- Playlist modal (create / add-to) -->
+<div class="modal" id="plModal" hidden role="dialog" aria-modal="true" aria-label="Playlists">
+  <div class="modal-card">
+    <button class="icon-btn modal-x" data-close-modal aria-label="Close"><span data-ic="close"></span></button>
+    <h3 id="plModalTitle">New Playlist</h3>
+    <div id="plModalBody"></div>
+  </div>
+</div>
+
 <div id="toast" role="status"></div>
 <audio id="audio" preload="auto"></audio>
-<script type="module" src="./assets/js/app.js?v=8"></script>
+<script type="module" src="./assets/js/app.js?v=9"></script>
 </body>
 </html>

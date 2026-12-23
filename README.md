@@ -20,7 +20,8 @@
 - **Home** — hero section, Daily Mix cards, quick-play cards, category chips, and horizontal rows: Trending Hindi, Romantic, Party/Bangers, Arijit Singh, Punjabi Hits, English Hits
 - **Search** — debounced live search with duplicate-track removal (same song never shows twice)
 - **Player** — play/pause, next/prev, seek bar with times, volume, shuffle, repeat (off / all / one), queue panel, like button, 320kbps quality badge, Media Session support (lock-screen controls), playback continues across views
-- **Your library** — Liked Songs and Recently Played, saved in `localStorage`
+- **Your library** — Liked Songs, Recently Played and **Your Playlists** (create, add/remove songs, delete), saved in `localStorage` and synced to the backend when logged in
+- **Accounts (full-stack)** — register/login with the included Node backend; playlists + liked songs sync across devices. On the static GitHub Pages site everything still works locally — login activates once the backend is hosted (see Full-Stack below)
 - **Fully responsive** — desktop sidebar layout; mobile bottom navigation + mini player that expands to a full-screen Now Playing
 - **Keyboard shortcuts** — `Space` play/pause, `←`/`→` seek ±10s, `Shift+←/→` prev/next track, `/` focus search, `Esc` close panels
 - **PWA-ready** — web app manifest, branded favicon/logo, Open Graph meta tags, custom 404 page
@@ -52,11 +53,41 @@ krishna-music/
         ├── app.js              # Routing, views, rendering
         ├── player.js           # Audio engine, queue, shuffle, repeat
         ├── api.js              # Saavn worker API calls + dedupe/cleaning
+        ├── backend.js          # Full-stack client: auth, playlists, liked sync
         ├── store.js            # Liked / Recently Played (localStorage)
         └── utils.js            # Helpers + SVG icon set
 ```
 
-## Run Locally
+## Full-Stack
+
+Wavely is a full-stack app: this frontend + a zero-dependency Node.js
+backend in [`server/`](server/) (accounts, playlists, liked-sync, Saavn
+proxy cache) + a JSON database. Full architecture: [`docs/FULLSTACK.md`](docs/FULLSTACK.md).
+
+```bash
+node server/index.js     # from repo root — serves frontend + API
+# open http://localhost:3000  (login/playlists fully working)
+curl http://localhost:3000/api/health
+```
+
+**API:** `POST /api/auth/register` · `POST /api/auth/login` · `GET /api/me` ·
+playlists CRUD under `/api/playlists` · liked under `/api/liked` ·
+music proxy `GET /api/search` + `/api/stream`. Auth via
+`Authorization: Bearer <token>`. Full table: [`server/README.md`](server/README.md).
+
+**How the live site behaves:** GitHub Pages is static-only, so on the live
+site music streams from the Saavn Worker and liked/playlists save in the
+browser — everything works, login just isn't connected yet. The frontend
+health-checks the backend on load and degrades gracefully when it's offline.
+
+**Make login live (free):** deploy `server/` to a free Node host (Render /
+Railway / Fly.io, start `node index.js`, set `JWT_SECRET` +
+`CORS_ORIGIN=https://rishabh951932.github.io`), then point the frontend at it
+by setting `localStorage.wavely_api_base = 'https://<your-backend-host>'`
+(or bake the URL into `assets/js/backend.js`). Local playlists merge into
+your account on first login — nothing is lost.
+
+## Run Locally (frontend only)
 
 ES modules need a local server (opening `index.html` as a file won't work):
 
