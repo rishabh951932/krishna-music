@@ -48,6 +48,7 @@ const pageHead = (icon, bg, kicker, title, sub) => `
   <div class="pagehead"><div class="bigthumb" style="background:${bg}">${ic(icon)}</div>
   <div><p class="kicker">${kicker}</p><h1>${esc(title)}</h1><p>${esc(sub)}</p></div></div>`;
 const bigPlay = sec => `<button class="bigplay" data-playall="${sec}" title="Play all" aria-label="Play all">${ic('play')}</button>`;
+const songCount = n => n + (n === 1 ? ' song' : ' songs');
 const skelCards = n => `<div class="grid" style="margin-top:28px">${'<div class="skel card-skel"></div>'.repeat(n)}</div>`;
 const skelRows = n => `<div style="margin-top:20px">${'<div class="skel row-skel"></div>'.repeat(n)}</div>`;
 const errorHTML = retry => `
@@ -81,9 +82,11 @@ async function home() {
   setContent(skelCards(10));
   try {
     const loaded = await Promise.all(HOME_ROWS.map(async ([name, q]) => {
-      let list = name === 'English Hits' ? await englishList() : await search(q);
-      if (list.length < 10 && name !== 'English Hits') list = dedupe([...list, ...await searchMulti(q).catch(() => [])]);
-      return [name, dedupe(list).slice(0, 12)];
+      try {
+        let list = name === 'English Hits' ? await englishList() : await search(q);
+        if (list.length < 6 && name !== 'English Hits') list = dedupe([...list, ...await searchMulti(q).catch(() => [])]);
+        return [name, dedupe(list).slice(0, 12)];
+      } catch (e) { return [name, []]; } // one slow row never blocks home
     }));
     const ok = loaded.filter(([, l]) => l.length);
     if (!ok.length) throw new Error('empty');
@@ -102,14 +105,20 @@ async function home() {
     homeCache = { sections, html };
     setContent(html);
     renderQuick();
-    paintHeroArt(ok[0][1]);
+    paintHeroArt(ok.flatMap(([, l]) => l));
   } catch (e) {
     setContent(errorHTML('home'));
     toast('Could not load music — check connection');
   }
 }
 function paintHeroArt(list) {
-  const arts = dedupe(list).slice(0, 3);
+  const seenArt = new Set(), arts = [];
+  for (const t of dedupe(list)) { // distinct covers only — never same art 3x
+    const key = (t.artworkURL || '').split('?')[0];
+    if (!key || seenArt.has(key)) continue;
+    seenArt.add(key); arts.push(t);
+    if (arts.length === 3) break;
+  }
   if (arts.length) $('heroArt').innerHTML = arts.map(t => `<img src="${esc(t.artworkURL)}" alt="">`).join('');
 }
 function renderQuick() {
@@ -123,10 +132,10 @@ async function category(q, name) {
   setContent(`<h2 class="sec">${esc(name)}</h2>` + skelRows(8));
   try {
     let list = /english/i.test(q) ? await englishList() : await search(q);
-    if (list.length < 12 && !/english/i.test(q)) list = dedupe([...list, ...await searchMulti(q).catch(() => [])]);
+    if (list.length < 8 && !/english/i.test(q)) list = dedupe([...list, ...await searchMulti(q).catch(() => [])]);
     if (!list.length) throw new Error('empty');
     sections = [list];
-    setContent(pageHead('music', '#26262e', 'Playlist', name, list.length + ' songs · Updated daily')
+    setContent(pageHead('music', '#26262e', 'Playlist', name, songCount(list.length) + ' · Updated daily')
       + bigPlay(0) + rows(list, 0));
   } catch (e) { setContent(errorHTML('cat:' + q + '|' + name)); }
 }
@@ -135,11 +144,11 @@ async function bangers() {
   setNav('bangers'); showHomeHead(false); $('main').scrollTop = 0;
   setContent(pageHead('fire', '#6d2b1f', 'Playlist', 'Only Bangers', 'Loading the hottest tracks…') + skelRows(8));
   try {
-    const [a, b] = await Promise.all([search('punjabi party bangers'), search('bollywood party hits').catch(() => [])]);
+    const [a, b] = await Promise.all([search('punjabi party songs'), search('bollywood party hits').catch(() => [])]);
     const list = dedupe([...a, ...b]);
     if (!list.length) throw new Error('empty');
     sections = [list];
-    setContent(pageHead('fire', '#6d2b1f', 'Playlist', 'Only Bangers', 'Endless hits · ' + list.length + ' songs')
+    setContent(pageHead('fire', '#6d2b1f', 'Playlist', 'Only Bangers', 'Endless hits · ' + songCount(list.length))
       + bigPlay(0) + rows(list, 0));
   } catch (e) { setContent(errorHTML('bangers')); }
 }
@@ -147,16 +156,32 @@ async function bangers() {
 function likedView() {
   setNav('liked'); showHomeHead(false); $('main').scrollTop = 0;
   sections = [store.liked];
-  setContent(pageHead('heart', '#5b2333', 'Playlist', 'Liked Songs', 'Krishna · ' + store.liked.length + ' songs')
+  setContent(pageHead('heart', '#5b2333', 'Playlist', 'Liked Songs', 'Krishna · ' + songCount(store.liked.length))
     + (store.liked.length ? bigPlay(0) + rows(store.liked, 0)
       : `<div class="msg"><b style="color:#fff">Abhi koi liked song nahi hai.</b><br>Kisi bhi song par heart tap karo, woh yahan aa jayega.<br><button class="btn-grad retry" data-nav="home">Explore Music</button></div>`));
 }
 function recentView() {
   setNav('recent'); showHomeHead(false); $('main').scrollTop = 0;
   sections = [store.recent];
-  setContent(pageHead('clock', '#164e4a', 'History', 'Recently Played', store.recent.length + ' songs')
+  setContent(pageHead('clock', '#164e4a', 'History', 'Recently Played', songCount(store.recent.length))
     + (store.recent.length ? bigPlay(0) + rows(store.recent, 0)
       : `<div class="msg"><b style="color:#fff">Abhi kuch play nahi kiya.</b><br>Jo songs sunoge, woh yahan dikhenge.<br><button class="btn-grad retry" data-nav="home">Play Something</button></div>`));
+}
+
+const BROWSE = [
+  ['Trending Hindi', 'trending hindi hits', '#6d2b1f'], ['Romantic', 'romantic hindi songs', '#5b2333'],
+  ['Punjabi Hits', 'punjabi hits', '#14532d'], ['Party / Bangers', 'bollywood party hits', '#713f12'],
+  ['Arijit Singh', 'arijit singh', '#23395d'], ['English Hits', 'english hits', '#3b2d5c'],
+  ['90s Classics', '90s bollywood hits', '#4a3721'], ['Bhakti', 'bhajan', '#5c3d11'],
+  ['Workout', 'workout hindi songs', '#3f6212'], ['Lo-fi', 'lofi hindi', '#164e4a']
+];
+function searchView() {
+  setNav('search'); showHomeHead(false); $('main').scrollTop = 0;
+  sections = [];
+  setContent(`<h2 class="sec">Search</h2>
+    <p class="search-hint">Song ya artist ka naam upar search karo, ya mood chuno:</p>
+    <div class="browse-grid">${BROWSE.map(([n, q, bg]) =>
+      `<button class="browse-tile" style="background:${bg}" data-query="${esc(q)}" data-name="${esc(n)}"><b>${esc(n)}</b></button>`).join('')}</div>`);
 }
 
 let searchTimer, searchSeq = 0;
@@ -172,7 +197,7 @@ function onSearch(q) {
       if (/english/i.test(q)) list = cleanEnglish(list);
       if (seq !== searchSeq) return; // a newer search superseded this one
       sections = [list];
-      setContent(`<h2 class="sec">Results for “${esc(q)}”<small>${list.length} songs</small></h2>`
+      setContent(`<h2 class="sec">Results for “${esc(q)}”<small>${songCount(list.length)}</small></h2>`
         + (list.length ? rows(list, 0) : `<div class="msg">“${esc(q)}” ke liye kuch nahi mila. Spelling check karke phir try karo.</div>`));
     } catch (e) {
       if (seq === searchSeq) setContent(errorHTML('search:' + q));
@@ -231,7 +256,7 @@ function likeTrack(t) {
 /* ---------- events ---------- */
 function navigate(name) {
   if (name === 'home') { $('search').value = ''; home(); }
-  else if (name === 'search') { setNav('search'); $('main').scrollTop = 0; $('search').focus(); }
+  else if (name === 'search') { const q = $('search').value.trim(); if (q) onSearch(q); else searchView(); $('search').focus(); }
   else if (name === 'bangers') bangers();
   else if (name === 'liked') likedView();
   else if (name === 'recent') recentView();

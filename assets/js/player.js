@@ -6,6 +6,8 @@ import { store } from './store.js';
 export const player = {
   queue: [],
   idx: -1,
+  history: [],   // indices played before current (for prev, incl. shuffle)
+  _back: false,
   shuffle: false,
   repeat: 'off', // 'off' | 'all' | 'one'
   quality: '',
@@ -14,12 +16,15 @@ export const player = {
   get current() { return this.queue[this.idx] || null; },
   get audio() { return $('audio'); },
 
-  setQueue(list, i) { this.queue = list || []; return this.play(i); },
+  setQueue(list, i) { this.queue = list || []; this.history = []; this.idx = -1; return this.play(i); },
 
   async play(i) {
     const t = this.queue[i];
     if (!t) return;
+    if (!this._back && this.idx > -1 && this.idx !== i) this.history.push(this.idx);
+    this._back = false;
     this.idx = i;
+    try { this.audio.pause(); } catch (e) { /* not started yet */ }
     this.quality = '';
     paintNowPlaying(t);
     store.pushRecent(t);
@@ -64,7 +69,12 @@ export const player = {
 
   prev() {
     if (this.audio.currentTime > 3) { this.audio.currentTime = 0; return; }
-    if (this.idx > 0) this.play(this.idx - 1);
+    // Previous = actually-played track (history), even with shuffle on.
+    while (this.history.length) {
+      const p = this.history.pop();
+      if (p !== this.idx && this.queue[p]) { this._back = true; this.play(p); return; }
+    }
+    if (this.idx > 0) { this._back = true; this.play(this.idx - 1); }
     else this.audio.currentTime = 0;
   },
 
@@ -100,6 +110,12 @@ function paintNowPlaying(t) {
   $('playerGlow').style.backgroundImage = `url("${t.artworkURL}")`;
   $('fullBg').style.backgroundImage = `url("${t.artworkURL}")`;
   $('player').classList.add('has-track');
+  // Reset seek/duration immediately — never show previous track's times.
+  $('cur').textContent = '0:00'; $('fcur').textContent = '0:00';
+  $('dur').textContent = fmt(t.duration); $('fdur').textContent = fmt(t.duration);
+  for (const id of ['seek', 'fseek']) { const el = $(id); el.value = 0; el.style.setProperty('--fill', '0%'); }
+  $('miniBar').style.width = '0%';
+  $('ntitle').title = t.title; $('ftitle').title = t.title;
   paintQuality('');
   document.title = '▶ ' + t.title + ' · Krishna Music';
 }
