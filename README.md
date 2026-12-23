@@ -1,4 +1,6 @@
-# Krishna Music 🎧
+# Wavely 🎧
+
+**Wavely — feel every beat.** Premium music streaming web app (formerly Krishna Music).
 
 **Music that hits different.** A premium, Spotify/Apple-Music-grade music streaming website — trending Hindi, romantic, Arijit Singh, Punjabi party bangers and English hits, streaming in up to **320kbps**.
 
@@ -32,7 +34,7 @@ krishna-music/
 ├── manifest.webmanifest        # PWA manifest
 ├── README.md
 └── assets/
-    ├── favicon.svg             # Krishna Music logo mark
+    ├── favicon.svg             # Wavely logo mark
     ├── css/
     │   └── style.css           # Design system, layout, player, responsive
     └── js/
@@ -57,8 +59,8 @@ python3 -m http.server 8000
 ## Credits
 
 - Music data & streaming via the **JioSaavn API** — original API work by [Sumit Kolhe](https://github.com/sumitkolhe/jiosaavn-api), served through Krishna's [saavn-extension](https://github.com/work06731-prog/saavn-extension) Cloudflare Worker
-- Design & development: Krishna Music
+- Design & development: Wavely
 
 ## Disclaimer
 
-Krishna Music is an **unofficial fan project** for personal/educational use. It is not affiliated with JioSaavn, Spotify, or Apple Music. All music, artwork, and trademarks belong to their respective owners.
+Wavely is an **unofficial fan project** for personal/educational use. It is not affiliated with JioSaavn, Spotify, or Apple Music. All music, artwork, and trademarks belong to their respective owners.
